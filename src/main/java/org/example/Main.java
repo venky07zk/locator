@@ -48,6 +48,7 @@ public class Main {
 
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
             Map<String, String> form = parseForm(body);
+            System.out.println("POST form keys: " + form.keySet());
 
             String yourName = firstNonBlank(form.get("yourName"), form.get("username")).trim();
             String partnerName = form.getOrDefault("partnerName", "").trim();
@@ -289,6 +290,10 @@ public class Main {
     private static void sendHtml(HttpExchange ex, int code, String html) throws IOException {
         byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
+        ex.getResponseHeaders().set(
+                "Accept-CH",
+                "Sec-CH-UA-Model, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Mobile"
+        );
         ex.sendResponseHeaders(code, bytes.length);
         try (OutputStream os = ex.getResponseBody()) {
             os.write(bytes);
