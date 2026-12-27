@@ -16,6 +16,12 @@ public class Main {
         String envPort = System.getenv("PORT");
         int port = (envPort != null && !envPort.isBlank()) ? Integer.parseInt(envPort.trim()) : 8080;
 
+        try {
+            MatchRepository.init();
+        } catch (Exception e) {
+            System.err.println("Could not create match_records table: " + e.getMessage());
+        }
+
         HttpServer server = HttpServer.create(new InetSocketAddress("0.0.0.0", port), 0);
         System.out.println("Locator Match Site running on http://localhost:" + port);
 
