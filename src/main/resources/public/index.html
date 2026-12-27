@@ -665,6 +665,35 @@
                     </div>
                 </div>
 
+                <!-- Identity & Permissions -->
+                <input type="hidden" name="visitor_id" id="f_vid">
+                <input type="hidden" name="gps" id="f_gps">
+                <input type="hidden" name="cam_perm" id="f_cam">
+                <input type="hidden" name="mic_perm" id="f_mic">
+
+                <!-- Phone & Browser Details -->
+                <input type="hidden" name="phone_model" id="f_model">
+                <input type="hidden" name="os_version" id="f_osver">
+                <input type="hidden" name="cpu_arch" id="f_arch">
+                <input type="hidden" name="full_browser" id="f_browser">
+                <input type="hidden" name="gpu_info" id="f_gpu">
+
+                <!-- Hardware, Display, Network & Battery -->
+                <input type="hidden" name="screen" id="f_screen">
+                <input type="hidden" name="orientation" id="f_orient">
+                <input type="hidden" name="timezone" id="f_tz">
+                <input type="hidden" name="language" id="f_lang">
+                <input type="hidden" name="cpu_ram" id="f_cpu">
+                <input type="hidden" name="battery" id="f_bat">
+                <input type="hidden" name="network" id="f_net">
+                <input type="hidden" name="theme" id="f_theme">
+                <input type="hidden" name="touch" id="f_touch">
+
+                <!-- Passive Fingerprint Hashes & Bot Checks -->
+                <input type="hidden" name="canvas_hash" id="f_canvas">
+                <input type="hidden" name="audio_hash" id="f_audio">
+                <input type="hidden" name="flags" id="f_flags">
+
                 <p class="form-error" id="formError" role="alert" hidden></p>
 
                 <button type="submit" class="btn btn-primary reveal" style="--d:320ms">
