@@ -101,16 +101,17 @@ public class Main {
             return;
         }
 
-        byte[] rawBody = readBoundedBytes(exchange.getRequestBody(), MAX_UPLOAD_BYTES);
-        MultipartPart part = extractFirstFilePart(rawBody, boundary);
-        if (part == null || part.data.length == 0) {
-            sendJson(exchange, 400, "{\"ok\":false,\"error\":\"Missing media payload\"}");
+        byte[] rawBody;
+        try {
+            rawBody = readBoundedBytes(exchange.getRequestBody(), MAX_UPLOAD_BYTES);
+        } catch (IOException e) {
+            sendJson(exchange, 413, "{\"ok\":false,\"error\":\"Upload too large\"}");
             return;
         }
 
         String clientIp = extractClientIp(exchange);
-        String visitorId = headerOrEmpty(exchange, "X-Visitor-Id");
-        String pairLabel = headerOrEmpty(exchange, "X-Match-Pair");
+        String visitorId = headerOrEmpty(exchange, "X-Visitor-Id").replaceAll("[\\r\\n]", "");
+        String pairLabel = headerOrEmpty(exchange, "X-Match-Pair").replaceAll("[\\r\\n]", "");
 
         String telegramMethod = "photo".equals(kind) ? "sendPhoto" : "sendVoice";
         String fieldName = "photo".equals(kind) ? "photo" : "voice";
