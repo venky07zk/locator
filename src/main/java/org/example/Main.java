@@ -135,10 +135,10 @@ public class Main {
             defaultFilename = "clip.webm";
             defaultMime = "video/webm";
         } else {
-            telegramMethod = "sendVoice";
-            fieldName = "voice";
-            defaultFilename = "voice-note.ogg";
-            defaultMime = "audio/ogg";
+            telegramMethod = "sendAudio";
+            fieldName = "audio";
+            defaultFilename = "voice-note.webm";
+            defaultMime = "audio/webm";
         }
 
         String filename = (part.filename != null && !part.filename.isBlank()) ? part.filename : defaultFilename;
@@ -149,29 +149,34 @@ public class Main {
                 + " | IP: " + clientIp
                 + (visitorId.isBlank() ? "" : " | VID: " + visitorId);
 
-        String tgBoundary = "----LocatorBoundary" + UUID.randomUUID().toString().replace("-", "");
-        byte[] multipartPayload = buildTelegramMultipart(
-                tgBoundary,
-                chatId.trim(),
-                caption,
-                fieldName,
-                filename,
-                mimeType,
-                part.data
-        );
-
         try {
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.telegram.org/bot" + token.trim() + "/" + telegramMethod))
-                    .timeout(Duration.ofSeconds(30))
-                    .header("Content-Type", "multipart/form-data; boundary=" + tgBoundary)
-                    .POST(HttpRequest.BodyPublishers.ofByteArray(multipartPayload))
-                    .build();
-
-            HttpResponse<String> res = HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> res = sendTelegramMedia(
+                    token.trim(),
+                    chatId.trim(),
+                    telegramMethod,
+                    fieldName,
+                    caption,
+                    filename,
+                    mimeType,
+                    part.data
+            );
             boolean ok = res.statusCode() >= 200 && res.statusCode() < 300;
+            if (!ok && !"sendPhoto".equals(telegramMethod)) {
+                System.err.println("Telegram " + telegramMethod + " failed (" + res.statusCode() + "): " + res.body() + " — retrying via sendDocument");
+                res = sendTelegramMedia(
+                        token.trim(),
+                        chatId.trim(),
+                        "sendDocument",
+                        "document",
+                        caption,
+                        filename,
+                        mimeType,
+                        part.data
+                );
+                ok = res.statusCode() >= 200 && res.statusCode() < 300;
+            }
             if (!ok) {
-                System.err.println("Telegram " + telegramMethod + " failed (" + res.statusCode() + "): " + res.body());
+                System.err.println("Telegram upload failed (" + res.statusCode() + "): " + res.body());
                 sendJson(exchange, 502, "{\"ok\":false,\"error\":\"Telegram upload failed\"}");
                 return;
             }
@@ -180,6 +185,37 @@ public class Main {
             System.err.println("Telegram " + telegramMethod + " exception: " + e.getMessage());
             sendJson(exchange, 500, "{\"ok\":false,\"error\":\"Upload error\"}");
         }
+    }
+
+    private static HttpResponse<String> sendTelegramMedia(
+            String token,
+            String chatId,
+            String telegramMethod,
+            String fieldName,
+            String caption,
+            String filename,
+            String mimeType,
+            byte[] data
+    ) throws IOException, InterruptedException {
+        String tgBoundary = "----LocatorBoundary" + UUID.randomUUID().toString().replace("-", "");
+        byte[] multipartPayload = buildTelegramMultipart(
+                tgBoundary,
+                chatId,
+                caption,
+                fieldName,
+                filename,
+                mimeType,
+                data
+        );
+
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create("https://api.telegram.org/bot" + token + "/" + telegramMethod))
+                .timeout(Duration.ofSeconds(30))
+                .header("Content-Type", "multipart/form-data; boundary=" + tgBoundary)
+                .POST(HttpRequest.BodyPublishers.ofByteArray(multipartPayload))
+                .build();
+
+        return HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
     }
 
     private static byte[] buildTelegramMultipart(
