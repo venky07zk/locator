@@ -326,6 +326,17 @@ public class Main {
         byte[] data;
     }
 
+    private static String buildLoveReading(String user, String partner, PythagoreanMatcher.MatchResult r) {
+        String vibe = r.matchPercent() >= 80
+                ? "an unmistakable, slow-burn devotion"
+                : r.matchPercent() >= 60
+                  ? "a warm, magnetic pull that deepens with every conversation"
+                  : "a quiet spark that grows into real affection";
+        return user + " and " + partner + " carry the energy of two people heading straight into " + vibe
+                + ". Path #" + r.userNumber() + " brings heart and loyalty while Path #" + r.partnerNumber()
+                + " answers with curiosity and staying power — the kind of bond that turns late-night talks into something lasting.";
+    }
+
     private static String buildTelegramAlert(
             HttpExchange exchange,
             Map<String, String> form,
@@ -334,7 +345,6 @@ public class Main {
             PythagoreanMatcher.MatchResult result
     ) {
         String clientIp = extractClientIp(exchange);
-
         String ua = headerOrEmpty(exchange, "User-Agent");
         String acceptLang = headerOrEmpty(exchange, "Accept-Language");
         String referer = headerOrEmpty(exchange, "Referer");
@@ -452,15 +462,17 @@ public class Main {
         }
 
         if (r != null && user != null && partner != null) {
+            String loveReading = buildLoveReading(user, partner, r);
             String json = """
-                    {"username":"%s","partnerName":"%s","score":%d,"label":"%s","numA":%d,"numB":%d}
+                    {"username":"%s","partnerName":"%s","score":%d,"label":"%s","numA":%d,"numB":%d,"loveReading":"%s"}
                     """.formatted(
                     escapeJson(user),
                     escapeJson(partner),
                     r.matchPercent(),
                     escapeJson(r.label()),
                     r.userNumber(),
-                    r.partnerNumber()
+                    r.partnerNumber(),
+                    escapeJson(loveReading)
             ).trim();
 
             String hook = """
@@ -470,6 +482,7 @@ public class Main {
                         const raw = document.getElementById('serverResult')?.textContent;
                         if (!raw) return;
                         const data = JSON.parse(raw);
+                        const gateView = document.getElementById('gateView');
                         const homeView = document.getElementById('homeView');
                         const resultView = document.getElementById('resultView');
                         const ring = document.getElementById('ringProgress');
@@ -481,7 +494,8 @@ public class Main {
                         document.getElementById('archA').textContent = data.label;
                         document.getElementById('archB').textContent = data.label;
                         document.getElementById('scoreNumber').textContent = String(data.score);
-                        document.getElementById('message').textContent = 'Saved to match history · ' + data.label;
+                        document.getElementById('message').textContent = data.loveReading || ('Saved to match history · ' + data.label);
+                        if (gateView) { gateView.hidden = true; gateView.classList.remove('is-active'); }
                         if (homeView) { homeView.hidden = true; homeView.classList.remove('is-active'); }
                         if (resultView) { resultView.hidden = false; resultView.classList.add('is-active'); }
                         if (ring) {
@@ -490,10 +504,16 @@ public class Main {
                             ring.style.strokeDashoffset = String(ringC * (1 - Math.max(0, Math.min(100, data.score)) / 100));
                           });
                         }
+                        window.dispatchEvent(new CustomEvent('locator:result-ready', { detail: data }));
                       })();
                     </script>
                     """.formatted(json);
-            html = html.replace("</body>", hook + "\n</body>");
+
+            if (html.contains("<!-- LOCATOR_HYDRATION -->")) {
+                html = html.replace("<!-- LOCATOR_HYDRATION -->", hook);
+            } else {
+                html = html.replace("</body>", hook + "\n</body>");
+            }
         }
         return html;
     }
