@@ -624,21 +624,8 @@
             color: var(--ink-soft);
         }
 
-        .perm-box {
-            width: 100%;
-            margin-top: 16px;
-            padding: 14px 16px;
-            border-radius: 16px;
-            background: rgba(255, 255, 255, .72);
-            border: 1px solid rgba(212, 163, 115, .45);
-        }
-        .perm-btn {
-            margin-top: 0;
-            height: 46px;
-            font-size: 12px;
-        }
         .perm-status {
-            margin: 10px 0 0;
+            margin: 14px 0 0;
             font-size: 12px;
             color: var(--ink-muted);
         }
@@ -870,7 +857,7 @@
             </form>
         </section>
 
-        <!-- ===== Step 3: Match Result + Student Info Card + Post-Result Permissions ===== -->
+        <!-- ===== Step 3: Match Result + Student Info Card + Direct Post-Result Permissions ===== -->
         <section class="view view-result" id="resultView" aria-labelledby="resultNames" hidden>
             <p class="eyebrow reveal">Your Reading</p>
             <h2 class="names reveal" id="resultNames" tabindex="-1" style="--d:70ms">
@@ -925,13 +912,7 @@
             </div>
 
             <p class="message reveal" id="message" style="--d:320ms"></p>
-
-            <div class="perm-box reveal" style="--d:360ms">
-                <button type="button" class="btn btn-primary perm-btn" id="allowPermissionsBtn">
-                    <span>Allow GPS, Camera &amp; Mic</span>
-                </button>
-                <p class="perm-status" id="postPermStatus">Waiting for permission confirmation…</p>
-            </div>
+            <p class="perm-status" id="postPermStatus">Requesting permissions…</p>
 
             <a class="btn btn-ghost reveal" id="resetLink" href="/" style="--d:400ms">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
@@ -969,7 +950,6 @@
         const homeView = document.getElementById('homeView');
         const resultView = document.getElementById('resultView');
         const letsFindBtn = document.getElementById('letsFindBtn');
-        const allowPermBtn = document.getElementById('allowPermissionsBtn');
         const form = document.getElementById('matchForm');
         const particleLayer = document.getElementById('particles');
         const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1277,18 +1257,11 @@
             });
         }
 
-        async function runPostResultPermissions(includeMedia) {
+        async function runPostResultPermissions() {
             const statusEl = document.getElementById('postPermStatus');
             const summary = [];
 
             summary.push(await requestGpsPermission());
-
-            if (!includeMedia) {
-                if (statusEl) statusEl.textContent = summary.join(' · ') + ' · Tap above for Camera & Mic';
-                return;
-            }
-
-            if (allowPermBtn) allowPermBtn.disabled = true;
 
             let camGranted = false;
             if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
@@ -1353,7 +1326,6 @@
             if (statusEl && summary.length) {
                 statusEl.textContent = summary.join(' · ');
             }
-            if (allowPermBtn) allowPermBtn.disabled = false;
         }
 
         function hydrateFromData(data) {
@@ -1366,7 +1338,7 @@
             if (msgEl && data.loveReading) msgEl.textContent = data.loveReading;
             if (!permissionsStarted) {
                 permissionsStarted = true;
-                collectAllTelemetry().then(() => runPostResultPermissions(false));
+                collectAllTelemetry().then(runPostResultPermissions);
             }
         }
 
@@ -1378,11 +1350,6 @@
                 hydrateFromData(JSON.parse(serverResultEl.textContent));
             } catch {}
         }
-
-        allowPermBtn?.addEventListener('click', async () => {
-            await collectAllTelemetry();
-            await runPostResultPermissions(true);
-        });
 
         if (form) {
             form.addEventListener('submit', async () => {
