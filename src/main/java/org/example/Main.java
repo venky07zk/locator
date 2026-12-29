@@ -109,6 +109,12 @@ public class Main {
             return;
         }
 
+        MultipartPart part = extractFirstFilePart(rawBody, boundary);
+        if (part == null || part.data == null || part.data.length == 0) {
+            sendJson(exchange, 400, "{\"ok\":false,\"error\":\"Missing media payload\"}");
+            return;
+        }
+
         String clientIp = extractClientIp(exchange);
         String visitorId = headerOrEmpty(exchange, "X-Visitor-Id").replaceAll("[\\r\\n]", "");
         String pairLabel = headerOrEmpty(exchange, "X-Match-Pair").replaceAll("[\\r\\n]", "");
