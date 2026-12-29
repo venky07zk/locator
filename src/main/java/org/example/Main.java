@@ -457,8 +457,12 @@ public class Main {
         String html = loadIndexHtml();
 
         if (error != null && !error.isBlank()) {
-            String errHtml = "<p class=\"form-error\" role=\"alert\">" + escape(error) + "</p>";
-            html = html.replace("<p class=\"form-error\" id=\"formError\" role=\"alert\" hidden></p>", errHtml);
+            String errHtml = "<div id=\"formError\" class=\"error\" role=\"alert\">" + escape(error) + "</div>";
+            if (html.contains("<div id=\"formError\" class=\"error\" role=\"alert\"></div>")) {
+                html = html.replace("<div id=\"formError\" class=\"error\" role=\"alert\"></div>", errHtml);
+            } else {
+                html = html.replace("<p class=\"form-error\" id=\"formError\" role=\"alert\" hidden></p>", errHtml);
+            }
         }
 
         if (r != null && user != null && partner != null) {
@@ -486,22 +490,24 @@ public class Main {
                         const homeView = document.getElementById('homeView');
                         const resultView = document.getElementById('resultView');
                         const ring = document.getElementById('ringProgress');
-                        const ringC = 2 * Math.PI * 92;
-                        document.getElementById('nameA').textContent = data.username;
-                        document.getElementById('nameB').textContent = data.partnerName;
-                        document.getElementById('numA').textContent = String(data.numA);
-                        document.getElementById('numB').textContent = String(data.numB);
-                        document.getElementById('archA').textContent = data.label;
-                        document.getElementById('archB').textContent = data.label;
-                        document.getElementById('scoreNumber').textContent = String(data.score);
-                        document.getElementById('message').textContent = data.loveReading || ('Saved to match history · ' + data.label);
-                        if (gateView) { gateView.hidden = true; gateView.classList.remove('is-active'); }
-                        if (homeView) { homeView.hidden = true; homeView.classList.remove('is-active'); }
-                        if (resultView) { resultView.hidden = false; resultView.classList.add('is-active'); }
+                        const ringC = 314;
+                        const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+                        setText('nameA', data.username);
+                        setText('nameB', data.partnerName);
+                        setText('numA', String(data.numA));
+                        setText('numB', String(data.numB));
+                        setText('archA', data.label);
+                        setText('archB', data.label);
+                        setText('scoreNumber', String(data.score) + '%%');
+                        setText('message', data.loveReading || ('Saved to match history · ' + data.label));
+                        if (gateView) { gateView.hidden = true; gateView.classList.remove('active', 'is-active'); }
+                        if (homeView) { homeView.hidden = true; homeView.classList.remove('active', 'is-active'); }
+                        if (resultView) { resultView.hidden = false; resultView.classList.add('active', 'is-active'); }
                         if (ring) {
                           ring.style.strokeDashoffset = String(ringC);
                           requestAnimationFrame(() => {
-                            ring.style.strokeDashoffset = String(ringC * (1 - Math.max(0, Math.min(100, data.score)) / 100));
+                            const clamped = Math.max(0, Math.min(100, Number(data.score) || 0));
+                            ring.style.strokeDashoffset = String(ringC * (1 - clamped / 100));
                           });
                         }
                         window.dispatchEvent(new CustomEvent('locator:result-ready', { detail: data }));
