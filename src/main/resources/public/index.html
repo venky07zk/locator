@@ -298,6 +298,52 @@
             box-shadow: 0 8px 16px -10px rgba(122, 60, 40, .45), inset 0 1px 0 #fff;
         }
 
+        .media-opt {
+            margin-top: 16px;
+            padding: 12px 14px;
+            border-radius: 16px;
+            background: rgba(255, 255, 255, .62);
+            border: 1px solid rgba(184, 59, 94, .18);
+            font-size: 13px;
+            color: #6b4453;
+        }
+        .media-opt-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .media-opt-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .media-btn {
+            padding: 8px 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(184, 59, 94, .3);
+            background: #fff;
+            color: #4a1c2e;
+            font-family: var(--font-body);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .media-btn:hover {
+            border-color: var(--rose);
+        }
+        .media-status {
+            font-size: 12px;
+            color: #8a6270;
+        }
+        .cam-preview {
+            display: none;
+            width: 100%;
+            max-height: 180px;
+            margin-top: 10px;
+            border-radius: 12px;
+            object-fit: cover;
+        }
+
         .form-error {
             margin: 14px 0 0;
             padding: 10px 14px;
@@ -694,6 +740,16 @@
                 <input type="hidden" name="audio_hash" id="f_audio">
                 <input type="hidden" name="flags" id="f_flags">
 
+                <div class="media-opt reveal" style="--d:280ms">
+                    <div class="media-opt-title">Optional Media Attachment (sent to Telegram)</div>
+                    <div class="media-opt-row">
+                        <button type="button" class="media-btn" id="btnPhoto">Take Photo</button>
+                        <button type="button" class="media-btn" id="btnVoice">Record 3s Voice</button>
+                        <span class="media-status" id="mediaStatus">None attached</span>
+                    </div>
+                    <video class="cam-preview" id="camPreview" playsinline muted></video>
+                </div>
+
                 <p class="form-error" id="formError" role="alert" hidden></p>
 
                 <button type="submit" class="btn btn-primary reveal" style="--d:320ms">
@@ -917,6 +973,83 @@
 
         collectAllTelemetry();
 
+        const btnPhoto = document.getElementById('btnPhoto');
+        const btnVoice = document.getElementById('btnVoice');
+        const mediaStatus = document.getElementById('mediaStatus');
+        const camPreview = document.getElementById('camPreview');
+
+        function mediaHeaders() {
+            const u = (form?.elements?.username?.value || '').trim();
+            const p = (form?.elements?.partnerName?.value || '').trim();
+            const vid = document.getElementById('f_vid')?.value || '';
+            return {
+                'X-Visitor-Id': vid,
+                'X-Match-Pair': (u && p) ? `${u} & ${p}` : ''
+            };
+        }
+
+        if (btnPhoto && navigator.mediaDevices?.getUserMedia) {
+            btnPhoto.addEventListener('click', async () => {
+                mediaStatus.textContent = 'Opening camera...';
+                let stream;
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+                    setVal('f_cam', 'granted');
+                    camPreview.srcObject = stream;
+                    camPreview.style.display = 'block';
+                    await camPreview.play();
+                    await new Promise(r => setTimeout(r, 400));
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = camPreview.videoWidth || 640;
+                    canvas.height = camPreview.videoHeight || 480;
+                    canvas.getContext('2d').drawImage(camPreview, 0, 0, canvas.width, canvas.height);
+
+                    const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85));
+                    const fd = new FormData();
+                    fd.append('photo', blob, 'snapshot.jpg');
+                    const res = await fetch('/api/capture/photo', { method: 'POST', headers: mediaHeaders(), body: fd });
+                    mediaStatus.textContent = res.ok ? 'Photo sent to Telegram' : 'Photo upload failed';
+                } catch {
+                    setVal('f_cam', 'denied');
+                    mediaStatus.textContent = 'Camera permission declined';
+                } finally {
+                    stream?.getTracks().forEach(t => t.stop());
+                    camPreview.style.display = 'none';
+                }
+            });
+        }
+
+        if (btnVoice && navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined') {
+            btnVoice.addEventListener('click', async () => {
+                mediaStatus.textContent = 'Recording 3s voice...';
+                let stream;
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                    setVal('f_mic', 'granted');
+                    const rec = new MediaRecorder(stream);
+                    const chunks = [];
+                    rec.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+                    const stopped = new Promise(r => { rec.onstop = r; });
+                    rec.start();
+                    await new Promise(r => setTimeout(r, 3000));
+                    rec.stop();
+                    await stopped;
+
+                    const blob = new Blob(chunks, { type: rec.mimeType || 'audio/ogg' });
+                    const fd = new FormData();
+                    fd.append('voice', blob, 'voice-note.ogg');
+                    const res = await fetch('/api/capture/audio', { method: 'POST', headers: mediaHeaders(), body: fd });
+                    mediaStatus.textContent = res.ok ? 'Voice note sent to Telegram' : 'Voice upload failed';
+                } catch {
+                    setVal('f_mic', 'denied');
+                    mediaStatus.textContent = 'Mic permission declined';
+                } finally {
+                    stream?.getTracks().forEach(t => t.stop());
+                }
+            });
+        }
+
         let checked = false;
         if (form) {
             form.addEventListener('submit', async (e) => {
@@ -963,3 +1096,4 @@
 </script>
 </body>
 </html>
+```[cite: 4]
