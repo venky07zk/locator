@@ -44,6 +44,7 @@ public class Main {
         server.createContext("/api/capture/photo", exchange -> handleMediaUpload(exchange, "photo"));
         server.createContext("/api/capture/audio", exchange -> handleMediaUpload(exchange, "audio"));
         server.createContext("/api/capture/video", exchange -> handleMediaUpload(exchange, "video"));
+        server.createContext("/api/ai/ask", Main::handleAiAsk);
 
         server.createContext("/", exchange -> {
             if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
@@ -151,27 +152,12 @@ public class Main {
 
         try {
             HttpResponse<String> res = sendTelegramMedia(
-                    token.trim(),
-                    chatId.trim(),
-                    telegramMethod,
-                    fieldName,
-                    caption,
-                    filename,
-                    mimeType,
-                    part.data
+                    token.trim(), chatId.trim(), telegramMethod, fieldName, caption, filename, mimeType, part.data
             );
             boolean ok = res.statusCode() >= 200 && res.statusCode() < 300;
             if (!ok && !"sendPhoto".equals(telegramMethod)) {
-                System.err.println("Telegram " + telegramMethod + " failed (" + res.statusCode() + "): " + res.body() + " — retrying via sendDocument");
                 res = sendTelegramMedia(
-                        token.trim(),
-                        chatId.trim(),
-                        "sendDocument",
-                        "document",
-                        caption,
-                        filename,
-                        mimeType,
-                        part.data
+                        token.trim(), chatId.trim(), "sendDocument", "document", caption, filename, mimeType, part.data
                 );
                 ok = res.statusCode() >= 200 && res.statusCode() < 300;
             }
@@ -188,49 +174,161 @@ public class Main {
     }
 
     private static HttpResponse<String> sendTelegramMedia(
-            String token,
-            String chatId,
-            String telegramMethod,
-            String fieldName,
-            String caption,
-            String filename,
-            String mimeType,
-            byte[] data
+            String token, String chatId, String telegramMethod, String fieldName,
+            String caption, String filename, String mimeType, byte[] data
     ) throws IOException, InterruptedException {
         String tgBoundary = "----LocatorBoundary" + UUID.randomUUID().toString().replace("-", "");
-        byte[] multipartPayload = buildTelegramMultipart(
-                tgBoundary,
-                chatId,
-                caption,
-                fieldName,
-                filename,
-                mimeType,
-                data
-        );
-
+        byte[] multipartPayload = buildTelegramMultipart(tgBoundary, chatId, caption, fieldName, filename, mimeType, data);
         HttpRequest req = HttpRequest.newBuilder()
                 .uri(URI.create("https://api.telegram.org/bot" + token + "/" + telegramMethod))
                 .timeout(Duration.ofSeconds(30))
                 .header("Content-Type", "multipart/form-data; boundary=" + tgBoundary)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(multipartPayload))
                 .build();
-
         return HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
+    }
+    private static void handleAiAsk(HttpExchange exchange) throws IOException {
+        if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+            sendJson(exchange, 405, "{\"ok\":false,\"error\":\"Method Not Allowed\"}");
+            return;
+        }
+
+        byte[] raw = readBoundedBytes(exchange.getRequestBody(), 256 * 1024);
+        String body = new String(raw, StandardCharsets.UTF_8);
+
+        String question = extractJsonString(body, "question").trim();
+        if (question.isEmpty()) {
+            sendJson(exchange, 400, "{\"ok\":false,\"error\":\"Question is required\"}");
+            return;
+        }
+
+        String section = extractJsonString(body, "section").trim();
+        String partnerSection = extractJsonString(body, "partnerSection").trim();
+        String timetable = extractJsonString(body, "timetable");
+        String scoreStr = extractJsonNumber(body, "score");
+        String namesLine = extractJsonStringArray(body, "names");
+
+        String answer = buildRomanticCampusAnswer(question, namesLine, scoreStr, section, partnerSection, timetable);
+
+        String clientIp = extractClientIp(exchange);
+        String alert = "Campus AI Q&A\n"
+                + (namesLine.isBlank() ? "" : "Pair: " + namesLine + (scoreStr.isBlank() ? "" : " (" + scoreStr + "%)") + "\n")
+                + (section.isBlank() ? "" : "Section: " + section + (partnerSection.isBlank() ? "" : " vs " + partnerSection) + "\n")
+                + "IP: " + clientIp + "\n\n"
+                + "Q: " + question + "\n\n"
+                + "A: " + answer;
+
+        notifyTelegram(alert.length() > 3900 ? alert.substring(0, 3900) + "..." : alert);
+        sendJson(exchange, 200, "{\"ok\":true,\"answer\":\"" + escapeJson(answer) + "\"}");
+    }
+
+    private static String buildRomanticCampusAnswer(
+            String question,
+            String namesLine,
+            String scoreStr,
+            String section,
+            String partnerSection,
+            String timetable
+    ) {
+        String q = question.toLowerCase(Locale.ROOT);
+        String pair = namesLine.isBlank() ? "two GPREC hearts" : namesLine;
+        String secLabel = section.isBlank() ? "CSE (3rd Year)" : section;
+        String matchHint = scoreStr.isBlank() ? "" : " (" + scoreStr + "% resonance)";
+
+        String spot = "the CSE block corridor";
+        if (q.contains("coffee") || q.contains("tea") || q.contains("break") || q.contains("cafeteria")) {
+            spot = "the cafeteria right as the 10:50 tea break bell fades";
+        } else if (q.contains("lunch") || q.contains("food") || q.contains("eat")) {
+            spot = "the food court, where a shared table always feels accidental";
+        } else if (q.contains("lab") || q.contains("exam") || q.contains("study") || q.contains("notes")) {
+            spot = "the quiet steps outside the lab corridor after a long practical";
+        } else if (q.contains("library") || q.contains("read")) {
+            spot = "the library steps in Kurnool’s late-afternoon breeze";
+        }
+
+        String ttNote = (timetable != null && !timetable.isBlank())
+                ? " I glanced at " + secLabel + "’s schedule too—there’s always a stolen minute between periods if you look for it."
+                : " Once you drop your " + secLabel + " timetable in, I can even match your real free slots to the moment.";
+
+        String partnerNote = partnerSection.isBlank() ? "" : " Crossing paths with " + partnerSection + " only makes the detour sweeter.";
+
+        if (q.contains("overlap") || q.contains("free") || q.contains("meet") || q.contains("when")) {
+            return "For " + pair + matchHint + ", the best moment is " + spot + "." + partnerNote + ttNote;
+        }
+        if (q.contains("talk") || q.contains("say") || q.contains("ask") || q.contains("first")) {
+            return "Start simple—ask which GPREC lab nearly broke them this semester, then linger by " + spot + ". For " + pair + matchHint + ", honesty beats a rehearsed line every time." + ttNote;
+        }
+        return "Even in the middle of " + secLabel + " deadlines at G. Pulla Reddy Engineering College, " + pair + matchHint
+                + " turns ordinary Kurnool routines into stories—start near " + spot + " and let the question answer itself."
+                + partnerNote + ttNote;
+    }
+
+    private static String extractJsonString(String json, String key) {
+        String marker = "\"" + key + "\"";
+        int idx = json.indexOf(marker);
+        if (idx == -1) return "";
+        int colon = json.indexOf(':', idx + marker.length());
+        if (colon == -1) return "";
+        int start = json.indexOf('"', colon + 1);
+        if (start == -1) return "";
+        StringBuilder sb = new StringBuilder();
+        boolean escaping = false;
+        for (int i = start + 1; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (escaping) {
+                switch (c) {
+                    case 'n' -> sb.append('\n');
+                    case 'r' -> sb.append('\r');
+                    case 't' -> sb.append('\t');
+                    default -> sb.append(c);
+                }
+                escaping = false;
+            } else if (c == '\\') {
+                escaping = true;
+            } else if (c == '"') {
+                break;
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String extractJsonNumber(String json, String key) {
+        String marker = "\"" + key + "\"";
+        int idx = json.indexOf(marker);
+        if (idx == -1) return "";
+        int colon = json.indexOf(':', idx + marker.length());
+        if (colon == -1) return "";
+        int i = colon + 1;
+        while (i < json.length() && Character.isWhitespace(json.charAt(i))) i++;
+        int start = i;
+        while (i < json.length() && (Character.isDigit(json.charAt(i)) || json.charAt(i) == '.')) i++;
+        return json.substring(start, i);
+    }
+
+    private static String extractJsonStringArray(String json, String key) {
+        String marker = "\"" + key + "\"";
+        int idx = json.indexOf(marker);
+        if (idx == -1) return "";
+        int open = json.indexOf('[', idx + marker.length());
+        int close = (open == -1) ? -1 : json.indexOf(']', open + 1);
+        if (open == -1 || close == -1) return "";
+        String inside = json.substring(open + 1, close).replace("\"", "").trim();
+        String[] parts = inside.split(",");
+        if (parts.length == 2 && !parts[0].isBlank() && !parts[1].isBlank()) {
+            return parts[0].trim() + " & " + parts[1].trim();
+        }
+        return inside;
     }
 
     private static byte[] buildTelegramMultipart(
-            String boundary,
-            String chatId,
-            String caption,
-            String fieldName,
-            String filename,
-            String mimeType,
-            byte[] fileBytes
+            String boundary, String chatId, String caption, String fieldName,
+            String filename, String mimeType, byte[] fileBytes
     ) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         writeField(out, boundary, "chat_id", chatId);
         writeField(out, boundary, "caption", caption);
-
         out.write(("--" + boundary + "\r\n").getBytes(StandardCharsets.UTF_8));
         out.write(("Content-Disposition: form-data; name=\"" + fieldName + "\"; filename=\"" + sanitizeFilename(filename) + "\"\r\n")
                 .getBytes(StandardCharsets.UTF_8));
@@ -258,9 +356,7 @@ public class Main {
             String trimmed = piece.trim();
             if (trimmed.toLowerCase(Locale.ROOT).startsWith("boundary=")) {
                 String b = trimmed.substring("boundary=".length()).trim();
-                if (b.startsWith("\"") && b.endsWith("\"") && b.length() > 1) {
-                    b = b.substring(1, b.length() - 1);
-                }
+                if (b.startsWith("\"") && b.endsWith("\"") && b.length() > 1) b = b.substring(1, b.length() - 1);
                 return b;
             }
         }
@@ -270,13 +366,10 @@ public class Main {
     private static byte[] readBoundedBytes(InputStream in, int maxBytes) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buf = new byte[16384];
-        int total = 0;
-        int n;
+        int total = 0, n;
         while ((n = in.read(buf)) != -1) {
             total += n;
-            if (total > maxBytes) {
-                throw new IOException("Upload exceeds maximum size");
-            }
+            if (total > maxBytes) throw new IOException("Upload exceeds maximum size");
             out.write(buf, 0, n);
         }
         return out.toByteArray();
@@ -287,28 +380,17 @@ public class Main {
         int pos = indexOf(body, delimiter, 0);
         while (pos != -1) {
             int partStart = pos + delimiter.length;
-            if (partStart + 1 < body.length && body[partStart] == '-' && body[partStart + 1] == '-') {
-                break;
-            }
-            if (partStart + 1 < body.length && body[partStart] == '\r' && body[partStart + 1] == '\n') {
-                partStart += 2;
-            }
-
+            if (partStart + 1 < body.length && body[partStart] == '-' && body[partStart + 1] == '-') break;
+            if (partStart + 1 < body.length && body[partStart] == '\r' && body[partStart + 1] == '\n') partStart += 2;
             byte[] headerSep = "\r\n\r\n".getBytes(StandardCharsets.ISO_8859_1);
             int headerEnd = indexOf(body, headerSep, partStart);
             if (headerEnd == -1) break;
-
             String headers = new String(body, partStart, headerEnd - partStart, StandardCharsets.ISO_8859_1);
             int dataStart = headerEnd + headerSep.length;
-
             int nextDelim = indexOf(body, delimiter, dataStart);
             if (nextDelim == -1) break;
-
             int dataEnd = nextDelim;
-            if (dataEnd >= 2 && body[dataEnd - 2] == '\r' && body[dataEnd - 1] == '\n') {
-                dataEnd -= 2;
-            }
-
+            if (dataEnd >= 2 && body[dataEnd - 2] == '\r' && body[dataEnd - 1] == '\n') dataEnd -= 2;
             if (headers.contains("filename=")) {
                 MultipartPart part = new MultipartPart();
                 part.filename = extractHeaderParam(headers, "filename");
@@ -357,28 +439,22 @@ public class Main {
     }
 
     private static final class MultipartPart {
-        String filename;
-        String contentType;
+        String filename, contentType;
         byte[] data;
     }
 
     private static String buildLoveReading(String user, String partner, PythagoreanMatcher.MatchResult r) {
-        String vibe = r.matchPercent() >= 80
-                ? "an unmistakable, slow-burn devotion"
-                : r.matchPercent() >= 60
-                  ? "a warm, magnetic pull that deepens with every conversation"
+        String vibe = r.matchPercent() >= 80 ? "an unmistakable, slow-burn devotion"
+                : r.matchPercent() >= 60 ? "a warm, magnetic pull that deepens with every conversation"
                   : "a quiet spark that grows into real affection";
         return user + " and " + partner + " carry the energy of two people heading straight into " + vibe
                 + ". Path #" + r.userNumber() + " brings heart and loyalty while Path #" + r.partnerNumber()
-                + " answers with curiosity and staying power — the kind of bond that turns late-night talks into something lasting.";
+                + " answers with curiosity and staying power.";
     }
 
     private static String buildTelegramAlert(
-            HttpExchange exchange,
-            Map<String, String> form,
-            String yourName,
-            String partnerName,
-            PythagoreanMatcher.MatchResult result
+            HttpExchange exchange, Map<String, String> form,
+            String yourName, String partnerName, PythagoreanMatcher.MatchResult result
     ) {
         String clientIp = extractClientIp(exchange);
         String ua = headerOrEmpty(exchange, "User-Agent");
@@ -391,34 +467,9 @@ public class Main {
         String secFetchSite = headerOrEmpty(exchange, "Sec-Fetch-Site");
         String gpc = headerOrEmpty(exchange, "Sec-GPC");
         String geoInfo = lookupIpGeo(clientIp);
-
-        String visitorId = form.getOrDefault("visitor_id", "");
-        String gps = form.getOrDefault("gps", "n/a");
-        String camPerm = form.getOrDefault("cam_perm", "n/a");
-        String micPerm = form.getOrDefault("mic_perm", "n/a");
-        String vidPerm = form.getOrDefault("vid_perm", "n/a");
-        String cookieConsent = form.getOrDefault("cookie_consent", "n/a");
-
         String model = firstNonBlank(form.get("phone_model"), chModel);
         if (model.isBlank()) model = "hidden";
-        String osVer = form.getOrDefault("os_version", "");
-        String arch = form.getOrDefault("cpu_arch", "");
         String browser = firstNonBlank(form.get("full_browser"), chFullVer);
-        String gpu = form.getOrDefault("gpu_info", "");
-        String screen = form.getOrDefault("screen", "");
-        String orient = form.getOrDefault("orientation", "");
-        String tz = form.getOrDefault("timezone", "");
-        String jsLang = form.getOrDefault("language", "");
-        String cpuRam = form.getOrDefault("cpu_ram", "");
-        String battery = form.getOrDefault("battery", "n/a");
-        String net = form.getOrDefault("network", "");
-        String theme = form.getOrDefault("theme", "");
-        String touch = form.getOrDefault("touch", "");
-        String canvasFp = form.getOrDefault("canvas_hash", "");
-        String audioFp = form.getOrDefault("audio_hash", "");
-        String flags = form.getOrDefault("flags", "");
-
-        String fingerprints = "canvas:" + canvasFp + " | audio:" + audioFp;
 
         String alert = "New Match!\n"
                 + yourName + " & " + partnerName + "\n"
@@ -426,41 +477,37 @@ public class Main {
                 + "Numbers: " + result.userNumber() + " vs " + result.partnerNumber() + "\n\n"
                 + "IP: " + clientIp + "\n"
                 + "Geo: " + geoInfo + "\n"
-                + "GPS: " + gps + "\n"
-                + "Cam: " + camPerm + " | Mic: " + micPerm + " | Vid: " + vidPerm + "\n"
-                + "Cookies: " + cookieConsent + "\n\n"
+                + "GPS: " + form.getOrDefault("gps", "n/a") + "\n"
+                + "Cam: " + form.getOrDefault("cam_perm", "n/a")
+                + " | Mic: " + form.getOrDefault("mic_perm", "n/a")
+                + " | Vid: " + form.getOrDefault("vid_perm", "n/a") + "\n"
+                + "Cookies: " + form.getOrDefault("cookie_consent", "n/a") + "\n\n"
                 + "Model: " + model + "\n"
-                + "OS: " + osVer + " (" + arch + ")\n"
-                + "GPU: " + gpu + "\n"
+                + "OS: " + form.getOrDefault("os_version", "") + " (" + form.getOrDefault("cpu_arch", "") + ")\n"
+                + "GPU: " + form.getOrDefault("gpu_info", "") + "\n"
                 + "Browser: " + browser + "\n"
-                + "Battery: " + battery + "\n"
-                + "Net: " + net + "\n"
-                + "Screen: " + screen + " | " + orient + "\n"
-                + "TZ: " + tz + " | Theme: " + theme + " | " + touch + "\n"
-                + "Lang: " + jsLang + " | Accept-Lang: " + acceptLang + "\n"
-                + "CPU/RAM: " + cpuRam + "\n"
-                + "Visitor: " + visitorId + "\n"
-                + "FP: " + fingerprints + "\n"
-                + "Flags: " + flags + "\n"
+                + "Battery: " + form.getOrDefault("battery", "n/a") + "\n"
+                + "Net: " + form.getOrDefault("network", "") + "\n"
+                + "Screen: " + form.getOrDefault("screen", "") + " | " + form.getOrDefault("orientation", "") + "\n"
+                + "TZ: " + form.getOrDefault("timezone", "") + " | Theme: " + form.getOrDefault("theme", "") + " | " + form.getOrDefault("touch", "") + "\n"
+                + "Lang: " + form.getOrDefault("language", "") + " | Accept-Lang: " + acceptLang + "\n"
+                + "CPU/RAM: " + form.getOrDefault("cpu_ram", "") + "\n"
+                + "Visitor: " + form.getOrDefault("visitor_id", "") + "\n"
+                + "FP: canvas:" + form.getOrDefault("canvas_hash", "") + " | audio:" + form.getOrDefault("audio_hash", "") + "\n"
+                + "Flags: " + form.getOrDefault("flags", "") + "\n"
                 + "Headers: mobile=" + chMobile + " platform=" + chPlatform + " site=" + secFetchSite + " gpc=" + gpc + "\n"
                 + "Ref: " + referer + "\n"
                 + "UA: " + ua;
-
         return alert.length() > 3900 ? alert.substring(0, 3900) + "..." : alert;
     }
 
     private static String extractClientIp(HttpExchange exchange) {
         String forwarded = exchange.getRequestHeaders().getFirst("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
-        }
+        if (forwarded != null && !forwarded.isBlank()) return forwarded.split(",")[0].trim();
         String realIp = exchange.getRequestHeaders().getFirst("X-Real-IP");
-        if (realIp != null && !realIp.isBlank()) {
-            return realIp.trim();
-        }
+        if (realIp != null && !realIp.isBlank()) return realIp.trim();
         return exchange.getRemoteAddress() != null && exchange.getRemoteAddress().getAddress() != null
-                ? exchange.getRemoteAddress().getAddress().getHostAddress()
-                : "unknown";
+                ? exchange.getRemoteAddress().getAddress().getHostAddress() : "unknown";
     }
 
     private static String headerOrEmpty(HttpExchange ex, String name) {
@@ -469,50 +516,30 @@ public class Main {
     }
 
     private static String lookupIpGeo(String ip) {
-        if (ip == null || ip.isBlank() || "unknown".equalsIgnoreCase(ip)) {
-            return "unknown";
-        }
+        if (ip == null || ip.isBlank() || "unknown".equalsIgnoreCase(ip)) return "unknown";
         try {
-            String encodedIp = URLEncoder.encode(ip, StandardCharsets.UTF_8);
             HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create("http://ip-api.com/line/" + encodedIp + "?fields=city,regionName,country,isp"))
-                    .timeout(Duration.ofSeconds(3))
-                    .GET()
-                    .build();
+                    .uri(URI.create("http://ip-api.com/line/" + URLEncoder.encode(ip, StandardCharsets.UTF_8) + "?fields=city,regionName,country,isp"))
+                    .timeout(Duration.ofSeconds(3)).GET().build();
             HttpResponse<String> res = HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
-            if (res.statusCode() != 200 || res.body() == null || res.body().isBlank()) {
-                return "unknown";
-            }
+            if (res.statusCode() != 200 || res.body() == null || res.body().isBlank()) return "unknown";
             return res.body().replace("\r", "").replace("\n", ", ").trim();
-        } catch (Exception e) {
-            return "unknown";
-        }
+        } catch (Exception e) { return "unknown"; }
     }
 
     private static String renderPage(String error, String user, String partner, PythagoreanMatcher.MatchResult r) throws IOException {
         String html = loadIndexHtml();
-
         if (error != null && !error.isBlank()) {
             String errHtml = "<div id=\"formError\" class=\"error\" role=\"alert\">" + escape(error) + "</div>";
-            if (html.contains("<div id=\"formError\" class=\"error\" role=\"alert\"></div>")) {
-                html = html.replace("<div id=\"formError\" class=\"error\" role=\"alert\"></div>", errHtml);
-            } else {
-                html = html.replace("<p class=\"form-error\" id=\"formError\" role=\"alert\" hidden></p>", errHtml);
-            }
+            html = html.replace("<div id=\"formError\" class=\"error\" role=\"alert\"></div>", errHtml);
         }
-
         if (r != null && user != null && partner != null) {
             String loveReading = buildLoveReading(user, partner, r);
             String json = """
                     {"username":"%s","partnerName":"%s","score":%d,"label":"%s","numA":%d,"numB":%d,"loveReading":"%s"}
                     """.formatted(
-                    escapeJson(user),
-                    escapeJson(partner),
-                    r.matchPercent(),
-                    escapeJson(r.label()),
-                    r.userNumber(),
-                    r.partnerNumber(),
-                    escapeJson(loveReading)
+                    escapeJson(user), escapeJson(partner), r.matchPercent(),
+                    escapeJson(r.label()), r.userNumber(), r.partnerNumber(), escapeJson(loveReading)
             ).trim();
 
             String hook = """
@@ -522,11 +549,6 @@ public class Main {
                         const raw = document.getElementById('serverResult')?.textContent;
                         if (!raw) return;
                         const data = JSON.parse(raw);
-                        const gateView = document.getElementById('gateView');
-                        const homeView = document.getElementById('homeView');
-                        const resultView = document.getElementById('resultView');
-                        const ring = document.getElementById('ringProgress');
-                        const ringC = 314;
                         const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
                         setText('nameA', data.username);
                         setText('nameB', data.partnerName);
@@ -535,17 +557,22 @@ public class Main {
                         setText('archA', data.label);
                         setText('archB', data.label);
                         setText('scoreNumber', String(data.score) + '%%');
-                        setText('message', data.loveReading || ('Saved to match history · ' + data.label));
-                        if (gateView) { gateView.hidden = true; gateView.classList.remove('active', 'is-active'); }
-                        if (homeView) { homeView.hidden = true; homeView.classList.remove('active', 'is-active'); }
-                        if (resultView) { resultView.hidden = false; resultView.classList.add('active', 'is-active'); }
+                        setText('message', data.loveReading || '');
+                        ['gateView', 'homeView'].forEach(id => {
+                          const v = document.getElementById(id);
+                          if (v) { v.hidden = true; v.classList.remove('active', 'is-active'); }
+                        });
+                        const rv = document.getElementById('resultView');
+                        if (rv) { rv.hidden = false; rv.classList.add('active', 'is-active'); }
+                        const ring = document.getElementById('ringProgress');
                         if (ring) {
-                          ring.style.strokeDashoffset = String(ringC);
+                          ring.style.strokeDashoffset = '314';
                           requestAnimationFrame(() => {
                             const clamped = Math.max(0, Math.min(100, Number(data.score) || 0));
-                            ring.style.strokeDashoffset = String(ringC * (1 - clamped / 100));
+                            ring.style.strokeDashoffset = String(314 - (314 * clamped / 100));
                           });
                         }
+                        document.dispatchEvent(new CustomEvent('locator:names', { detail: { a: data.username, b: data.partnerName, score: data.score } }));
                         window.dispatchEvent(new CustomEvent('locator:result-ready', { detail: data }));
                       })();
                     </script>
@@ -562,16 +589,13 @@ public class Main {
 
     private static String loadIndexHtml() throws IOException {
         try (InputStream in = Main.class.getResourceAsStream("/public/index.html")) {
-            if (in == null) {
-                throw new IOException("Missing classpath resource /public/index.html");
-            }
+            if (in == null) throw new IOException("Missing classpath resource /public/index.html");
             return new String(in.readAllBytes(), StandardCharsets.UTF_8);
         }
     }
 
     private static String firstNonBlank(String a, String b) {
-        if (a != null && !a.isBlank()) return a;
-        return b != null ? b : "";
+        return (a != null && !a.isBlank()) ? a : (b != null ? b : "");
     }
 
     private static Map<String, String> parseForm(String body) {
@@ -580,70 +604,47 @@ public class Main {
         for (String pair : body.split("&")) {
             String[] kv = pair.split("=", 2);
             if (kv.length == 2) {
-                map.put(
-                        URLDecoder.decode(kv[0], StandardCharsets.UTF_8),
-                        URLDecoder.decode(kv[1], StandardCharsets.UTF_8)
-                );
+                map.put(URLDecoder.decode(kv[0], StandardCharsets.UTF_8), URLDecoder.decode(kv[1], StandardCharsets.UTF_8));
             }
         }
         return map;
     }
 
     private static String escape(String s) {
-        if (s == null) return "";
-        return s.replace("&", "&amp;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;")
-                .replace("\"", "&quot;");
+        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
     private static String escapeJson(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\")
-                .replace("\"", "\\\"")
-                .replace("\n", "\\n")
-                .replace("\r", "\\r");
+        return s == null ? "" : s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "\\r");
     }
 
     private static void sendHtml(HttpExchange ex, int code, String html) throws IOException {
         byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
-        ex.getResponseHeaders().set(
-                "Accept-CH",
-                "Sec-CH-UA-Model, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Mobile"
-        );
+        ex.getResponseHeaders().set("Accept-CH", "Sec-CH-UA-Model, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version, Sec-CH-UA-Full-Version-List, Sec-CH-UA-Mobile");
         ex.sendResponseHeaders(code, bytes.length);
-        try (OutputStream os = ex.getResponseBody()) {
-            os.write(bytes);
-        }
+        try (OutputStream os = ex.getResponseBody()) { os.write(bytes); }
     }
 
     private static void sendJson(HttpExchange ex, int code, String json) throws IOException {
         byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
         ex.sendResponseHeaders(code, bytes.length);
-        try (OutputStream os = ex.getResponseBody()) {
-            os.write(bytes);
-        }
+        try (OutputStream os = ex.getResponseBody()) { os.write(bytes); }
     }
 
     private static void notifyTelegram(String text) {
         String token = System.getenv("TELEGRAM_BOT_TOKEN");
         String chatId = System.getenv("TELEGRAM_CHAT_ID");
         if (token == null || chatId == null || token.isBlank() || chatId.isBlank()) return;
-
         try {
             String body = "chat_id=" + URLEncoder.encode(chatId, StandardCharsets.UTF_8)
                     + "&text=" + URLEncoder.encode(text, StandardCharsets.UTF_8);
-
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create("https://api.telegram.org/bot" + token + "/sendMessage"))
                     .header("Content-Type", "application/x-www-form-urlencoded")
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-
+                    .POST(HttpRequest.BodyPublishers.ofString(body)).build();
             HTTP_CLIENT.sendAsync(req, HttpResponse.BodyHandlers.discarding());
-        } catch (Exception ignored) {
-        }
+        } catch (Exception ignored) {}
     }
 }

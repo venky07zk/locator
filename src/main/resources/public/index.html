@@ -4,482 +4,648 @@
     <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fdf6f1"><title>Locator — Find Your Name's Celestial Match</title>
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
     <style>
-        :root{--paper:#fdf6f1;--ink:#4a1c2e;--rose:#b83b5e;--pink:#e05a7a;--gold:#d4a373;--muted:#987b7d;--line:rgba(74,28,46,.12);--glass:rgba(255,252,249,.72)}*{box-sizing:border-box}html{background:var(--paper);scroll-behavior:smooth}body{margin:0;min-height:100vh;color:var(--ink);font-family:Inter,system-ui,sans-serif;background:radial-gradient(ellipse at 12% 16%,rgba(224,90,122,.16),transparent 32%),radial-gradient(ellipse at 88% 78%,rgba(212,163,115,.2),transparent 35%),var(--paper);overflow-x:hidden}button,input{font:inherit}button{cursor:pointer}.sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}.stars,.stars:before,.stars:after{position:absolute;inset:-30%;content:"";background-image:radial-gradient(1px 1px at 12% 20%,#b83b5e88 99%,transparent),radial-gradient(1.5px 1.5px at 67% 12%,#d4a373aa 99%,transparent),radial-gradient(1px 1px at 81% 61%,#b83b5e88 99%,transparent),radial-gradient(1px 1px at 38% 74%,#d4a373aa 99%,transparent),radial-gradient(1px 1px at 53% 40%,#e05a7a88 99%,transparent);background-size:270px 240px;animation:twinkle 8s ease-in-out infinite alternate}.stars:before{inset:0;transform:translate(70px,100px);opacity:.55;animation-duration:11s}.stars:after{inset:0;transform:translate(-90px,-60px);opacity:.4;animation-duration:13s}.aurora{position:absolute;width:55vw;height:50vw;border-radius:50%;filter:blur(80px);opacity:.18;background:var(--pink);top:-30%;left:20%;animation:drift 17s ease-in-out infinite alternate}.aurora.two{background:var(--gold);top:auto;bottom:-35%;left:auto;right:12%;animation-duration:21s;animation-direction:alternate-reverse}@keyframes twinkle{0%{opacity:.45}100%{opacity:.95}}@keyframes drift{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-6vw,5vh,0) scale(1.12)}}.shell{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:24px 18px 96px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:28px}.brand{font-family:"Playfair Display",Georgia,serif;font-size:1.55rem;font-weight:700;letter-spacing:-.02em}.brand span{color:var(--rose)}.top-note{font-size:.82rem;color:var(--muted)}.glass{background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:28px;box-shadow:0 24px 70px rgba(74,28,46,.08)}.view{display:none}.view.active{display:block;animation:viewIn .55s cubic-bezier(.22,1,.36,1) both}@keyframes viewIn{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}.gate{padding:52px 32px;text-align:center}.eyebrow{font-size:.74rem;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--rose)}.orbit-wrap{position:relative;width:132px;height:132px;margin:22px auto 18px}.astrolabe{position:relative;width:100%;height:100%;border-radius:50%;border:1px dashed rgba(184,59,94,.35);display:grid;place-items:center;animation:spin 24s linear infinite}.astrolabe:before{content:"";position:absolute;inset:14px;border-radius:50%;border:1px solid rgba(212,163,115,.55)}.orbit{position:absolute;top:-5px;left:50%;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--rose);box-shadow:0 0 14px var(--pink)}.sun{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--gold),var(--pink));color:#fff;font-size:1.3rem;box-shadow:0 12px 30px rgba(184,59,94,.28);animation:spin 24s linear infinite reverse}@keyframes spin{to{transform:rotate(360deg)}}.status{display:inline-flex;align-items:center;gap:8px;padding:6px 13px;border-radius:999px;background:rgba(184,59,94,.08);color:var(--rose);font-size:.82rem;font-weight:500}.pulse{width:7px;height:7px;border-radius:50%;background:var(--rose);animation:pulse 2s infinite}@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.6);opacity:.35}}h1{font-family:"Playfair Display",Georgia,serif;font-size:clamp(2.2rem,5.4vw,3.4rem);line-height:1.08;margin:16px 0 12px;letter-spacing:-.02em}.gate p{max-width:46ch;margin:0 auto 28px;color:var(--muted);line-height:1.65}.primary{position:relative;overflow:hidden;border:0;border-radius:999px;padding:15px 30px;font-weight:600;color:#fff;background:linear-gradient(135deg,var(--rose),var(--pink) 62%,var(--gold));box-shadow:0 14px 34px rgba(184,59,94,.28);transition:transform .25s ease,box-shadow .25s ease}.primary:hover{transform:translateY(-2px);box-shadow:0 18px 40px rgba(184,59,94,.36)}.primary:active{transform:scale(.98)}.form-card{padding:36px 30px}.heading{text-align:center;margin-bottom:26px}.heading h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(1.7rem,3.6vw,2.3rem);margin:6px 0}.heading p{margin:0;color:var(--muted)}.name-row{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end}.field{display:flex;flex-direction:column;gap:7px}.field label{font-size:.78rem;font-weight:600;color:var(--muted)}.field input{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s}.field input:focus{border-color:var(--rose);box-shadow:0 0 0 4px rgba(184,59,94,.12)}.amp{font-family:"Playfair Display",serif;font-size:1.5rem;color:var(--gold);padding-bottom:10px}.form-actions{margin-top:24px;display:flex;flex-direction:column;align-items:center;gap:12px}.error{min-height:20px;font-size:.88rem;color:var(--rose);font-weight:500}.ritual{display:none;margin-top:24px;padding:24px;border-radius:22px;background:rgba(255,255,255,.65);border:1px solid var(--line);text-align:center}.ritual.show{display:block;animation:viewIn .35s ease}.dial{position:relative;width:108px;height:108px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,rgba(212,163,115,.22),transparent 70%)}.ticks{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(74,28,46,.35) 0 2deg,transparent 2deg 15deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));mask:radial-gradient(farthest-side,transparent calc(100% - 9px),#000 calc(100% - 8px));animation:spin 6s linear infinite}.dial-center{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:#fff;border:1px solid var(--line);color:var(--rose);box-shadow:0 10px 24px rgba(74,28,46,.1)}.ritual-caption{font-weight:600;font-size:.95rem}.result-card{padding:34px 28px}.result-head{text-align:center}.result-head h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(1.8rem,4vw,2.5rem);margin:6px 0}.result-head p{margin:0;color:var(--muted)}.score-stage{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:center;margin:28px 0 20px}.path-card{padding:18px 14px;border-radius:20px;background:rgba(255,255,255,.72);border:1px solid var(--line);text-align:center}.path-card small{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}.path-card strong{display:block;font-family:"Playfair Display",serif;font-size:2rem;margin:4px 0;color:var(--rose)}.path-card span{font-size:.84rem;color:var(--muted)}.score-ring{position:relative;width:154px;height:154px;margin:0 auto}.score-ring svg{width:100%;height:100%;transform:rotate(-90deg)}.ring-bg,.ring-fill{fill:none;stroke-width:9}.ring-bg{stroke:rgba(74,28,46,.1)}.ring-fill{stroke:url(#ringGradient);stroke-linecap:round;stroke-dasharray:314;stroke-dashoffset:314;transition:stroke-dashoffset 1.35s cubic-bezier(.22,1,.36,1)}.score-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}.score-center strong{font-family:"Playfair Display",serif;font-size:2.1rem;line-height:1}.score-center small{font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.12em;margin-top:4px}.names-line{text-align:center;font-family:"Playfair Display",serif;font-size:1.45rem;margin-bottom:10px}.narrative{max-width:56ch;margin:0 auto 24px;text-align:center;line-height:1.7;color:var(--ink)}.profiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}.profile{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.72);border:1px solid var(--line)}.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--rose),var(--gold));flex:none}.profile strong{display:block;font-size:.96rem}.profile span{font-size:.82rem;color:var(--muted)}.campus{margin-top:14px;padding:20px;border-radius:22px;background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(253,246,241,.78));border:1px solid rgba(184,59,94,.18);display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center}.campus-head{display:flex;align-items:center;gap:12px}.campus-seal{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:.72rem;font-weight:700;letter-spacing:.08em;color:#fff;background:linear-gradient(135deg,var(--ink),var(--rose));flex:none}.campus-kicker{display:block;font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--rose);font-weight:700}.campus h3{margin:2px 0 0;font-family:"Playfair Display",serif;font-size:1.2rem}.campus-college{margin:10px 0 6px;font-size:.88rem}.campus-note,.campus-meet{margin:0;font-size:.88rem;line-height:1.6;color:var(--muted)}.campus-places{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 10px}.campus-places span{padding:5px 11px;border-radius:999px;font-size:.78rem;background:#fff;border:1px solid var(--line)}.campus-stub{padding:14px 16px;border-radius:18px;border:1px dashed rgba(184,59,94,.35);text-align:center;min-width:108px}.campus-stub small,.campus-stub span{display:block;font-size:.75rem;color:var(--muted)}.campus-stub strong{font-family:"Playfair Display",serif;font-size:1.35rem;color:var(--rose)}.reset{margin-top:22px;text-align:center}.text-btn{border:0;background:none;color:var(--rose);font-weight:600;text-decoration:underline;text-underline-offset:4px}.perm-note{margin-top:12px;text-align:center;font-size:.8rem;color:var(--muted)}.footer{margin-top:26px;text-align:center;font-size:.82rem;color:var(--muted)}.cookie{position:fixed;left:16px;right:16px;bottom:16px;z-index:20;max-width:728px;margin:0 auto;padding:14px 18px;border-radius:18px;background:rgba(74,28,46,.95);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:14px;box-shadow:0 18px 40px rgba(74,28,46,.28)}.cookie.hide{display:none}.cookie-actions{display:flex;gap:10px;flex-shrink:0}.cookie-link{border:0;background:none;color:rgba(255,255,255,.78);padding:6px 8px}.cookie-accept{border:0;border-radius:999px;background:#fff;color:var(--ink);font-weight:600;padding:8px 16px}.reveal{opacity:0;transform:translateY(12px);transition:opacity .6s ease,transform .6s ease}.view.active .reveal{opacity:1;transform:none}@media (max-width:640px){.name-row,.score-stage,.profiles,.campus{grid-template-columns:1fr}.amp{text-align:center;padding:0}.cookie{flex-direction:column;align-items:flex-start}}@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
-    </style>
-</head>
+        :root{--paper:#fdf6f1;--ink:#4a1c2e;--rose:#b83b5e;--pink:#e05a7a;--gold:#d4a373;--muted:#987b7d;--line:rgba(74,28,46,.12);--glass:rgba(255,252,249,.72)}*{box-sizing:border-box}html{background:var(--paper);scroll-behavior:smooth}body{margin:0;min-height:100vh;color:var(--ink);font-family:Inter,system-ui,sans-serif;background:radial-gradient(ellipse at 12% 16%,rgba(224,90,122,.16),transparent 32%),radial-gradient(ellipse at 88% 78%,rgba(212,163,115,.2),transparent 35%),var(--paper);overflow-x:hidden}button,input{font:inherit}button{cursor:pointer}.sky{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}.stars,.stars:before,.stars:after{position:absolute;inset:-30%;content:"";background-image:radial-gradient(1px 1px at 12% 20%,#b83b5e88 99%,transparent),radial-gradient(1.5px 1.5px at 67% 12%,#d4a373aa 99%,transparent),radial-gradient(1px 1px at 81% 61%,#b83b5e88 99%,transparent),radial-gradient(1px 1px at 38% 74%,#d4a373aa 99%,transparent),radial-gradient(1px 1px at 53% 40%,#e05a7a88 99%,transparent);background-size:270px 240px;animation:twinkle 8s ease-in-out infinite alternate}.stars:before{inset:0;transform:translate(70px,100px);opacity:.55;animation-duration:11s}.stars:after{inset:0;transform:translate(-90px,-60px);opacity:.4;animation-duration:13s}.aurora{position:absolute;width:55vw;height:50vw;border-radius:50%;filter:blur(80px);opacity:.18;background:var(--pink);top:-30%;left:20%;animation:drift 17s ease-in-out infinite alternate}.aurora.two{width:48vw;height:42vw;top:auto;left:auto;right:-20%;bottom:-25%;background:var(--gold);animation-delay:-6s}.shell{position:relative;z-index:1;max-width:1040px;margin:auto;padding:25px 24px 44px;min-height:100vh}.topbar{display:flex;align-items:center;justify-content:space-between}.brand{font:600 20px 'Playfair Display',serif;letter-spacing:.02em}.brand span{color:var(--rose)}.top-note{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}main{max-width:840px;margin:50px auto 0}.view{display:none;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}.view.active{display:block}.glass{position:relative;border:1px solid rgba(255,255,255,.92);background:var(--glass);backdrop-filter:blur(22px);box-shadow:0 28px 90px rgba(74,28,46,.09),inset 0 1px 0 white;border-radius:30px}.gate{text-align:center;padding:42px 28px 48px;overflow:hidden}.eyebrow{font-size:10px;text-transform:uppercase;letter-spacing:.22em;color:var(--rose);font-weight:700}.gate h1{font:600 clamp(40px,7vw,68px)/1.04 'Playfair Display',serif;letter-spacing:-.04em;margin:22px 0 14px}.gate p{max-width:450px;margin:0 auto;color:var(--muted);line-height:1.7;font-size:14px}.orbit-wrap{height:220px;display:grid;place-items:center;margin:16px auto 8px}.astrolabe{width:156px;height:156px;position:relative;border:1px solid #d4a37388;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 45px #d4a37333,inset 0 0 36px #d4a37322;animation:float 5s ease-in-out infinite}.astrolabe:before,.astrolabe:after{content:"";position:absolute;border:1px solid #b83b5e55;border-radius:50%;inset:14px;transform:rotate(25deg) scaleX(1.45)}.astrolabe:after{inset:4px;transform:rotate(-34deg) scaleX(.7)}.sun{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2de,#e6b982 50%,#b83b5e);box-shadow:0 0 30px #d4a37377;display:grid;place-items:center;color:white;font-size:24px}.orbit{position:absolute;inset:-13px;border:1px dashed #d4a37399;border-radius:50%;animation:spin 24s linear infinite}.orbit:before{content:"";position:absolute;width:7px;height:7px;background:var(--pink);border-radius:50%;top:19px;left:20px;box-shadow:0 0 12px var(--pink)}.status{display:inline-flex;align-items:center;gap:9px;background:#fff8f4;border:1px solid #e9d5ce;border-radius:999px;padding:9px 14px;color:var(--rose);font-size:11px;letter-spacing:.09em;text-transform:uppercase;margin:12px auto 22px}.pulse{width:7px;height:7px;border-radius:50%;background:#b83b5e;box-shadow:0 0 0 0 #b83b5e66;animation:pulse 1.8s infinite}.primary{position:relative;border:0;color:white;background:linear-gradient(110deg,#9f2b50,#c94768 58%,#da7890);padding:16px 27px;border-radius:999px;letter-spacing:.03em;font-weight:700;box-shadow:0 12px 28px #b83b5e38;transition:transform .25s,box-shadow .25s;overflow:hidden}.primary:before{content:"";position:absolute;inset:0;transform:translateX(-110%);background:linear-gradient(100deg,transparent,#ffffff55,transparent);transition:transform .7s}.primary:hover{transform:translateY(-3px);box-shadow:0 16px 35px #b83b5e55}.primary:hover:before{transform:translateX(110%)}.form-card{padding:42px 52px}.heading{text-align:center}.heading h2,.result-head h2{font:600 clamp(32px,5vw,48px)/1.1 'Playfair Display',serif;margin:13px 0}.heading p{color:var(--muted);font-size:13px;margin:0}.name-row{display:grid;grid-template-columns:1fr 52px 1fr;gap:13px;align-items:end;margin:34px 0 24px}.field label{display:block;font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin:0 0 9px 4px}.field input{width:100%;padding:16px 17px;border:1px solid #e8d5cd;border-radius:14px;background:#fffcfa;color:var(--ink);outline:none;transition:border-color .2s,box-shadow .2s}.field input:focus{border-color:var(--pink);box-shadow:0 0 0 4px #e05a7a18}.amp{height:48px;width:48px;border-radius:50%;display:grid;place-items:center;margin-bottom:2px;background:#f8e9e3;color:var(--rose);font:600 22px 'Playfair Display',serif}.form-actions{text-align:center}.form-actions .primary{min-width:230px}.error{min-height:20px;color:var(--rose);text-align:center;font-size:12px;margin-top:10px}.ritual{display:none;text-align:center;padding:38px 20px 8px}.ritual.show{display:block;animation:rise .4s both}.dial{width:162px;height:162px;margin:0 auto 20px;border-radius:50%;position:relative;display:grid;place-items:center;background:radial-gradient(circle,#fffaf5 45%,#f6e1d7 46%,transparent 68%);box-shadow:0 0 45px #e05a7a44}.dial:before,.dial:after{content:"";position:absolute;inset:0;border:1px solid #d4a373;border-radius:50%;animation:spin 12s linear infinite}.dial:after{inset:13px;border:1px dashed #b83b5e88;animation-direction:reverse;animation-duration:17s}.ticks{position:absolute;inset:5px;border-radius:50%;background:repeating-conic-gradient(from 0deg,#b83b5e 0deg 1deg,transparent 1deg 12deg);mask:radial-gradient(transparent 66%,#000 68%)}.dial-center{font-size:30px;color:var(--rose);animation:heart 1.2s ease-in-out infinite}.ritual-caption{font:500 17px 'Playfair Display',serif;color:var(--rose);min-height:26px}.result-card{padding:38px 38px 34px;overflow:hidden}.result-head{text-align:center}.result-head h2{margin-bottom:7px}.result-head p{color:var(--muted);font-size:13px;margin:0}.score-stage{display:flex;justify-content:center;align-items:center;gap:25px;margin:26px 0}.score-ring{width:166px;height:166px;position:relative}.score-ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}.ring-bg,.ring-fill{fill:none;stroke-width:8}.ring-bg{stroke:#f0ddd5}.ring-fill{stroke:url(#ringGradient);stroke-linecap:round;stroke-dasharray:314;stroke-dashoffset:314;transition:stroke-dashoffset 1.8s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 6px #e05a7a88)}.score-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}.score-center{gap:1px}.score-center strong{font:600 34px/1.05 'Playfair Display',serif}.score-center small{font-size:8.5px;text-transform:uppercase;letter-spacing:.13em;color:var(--muted)}.path-card{min-width:115px;text-align:center;padding:16px;border-radius:18px;background:#fff9f5;border:1px solid #f0dfd8}.path-card small{display:block;text-transform:uppercase;letter-spacing:.13em;color:var(--muted);font-size:9px}.path-card strong{font:600 34px 'Playfair Display',serif;color:var(--rose);display:block;margin:5px}.path-card span{font-size:11px;color:var(--muted)}.names-line{text-align:center;font:500 17px 'Playfair Display',serif;margin:0 0 22px}.narrative{padding:20px 23px;background:#fff9f5;border-radius:18px;border:1px solid #f1e0d8;text-align:center;line-height:1.75;color:#79545c;font-size:13px}.narrative strong{font-family:'Playfair Display',serif;color:var(--rose);font-size:18px}.profiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}.profile{padding:16px;border-radius:16px;border:1px solid var(--line);background:#ffffff9c;display:flex;gap:12px;align-items:center}.avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:white;background:linear-gradient(135deg,#b83b5e,#d4a373);font:600 17px 'Playfair Display',serif;flex:none}.profile strong{display:block;font:600 15px 'Playfair Display',serif}.profile span{font-size:10px;color:var(--muted);line-height:1.5}.snapshot{margin-top:20px;padding:19px 20px;border-radius:18px;background:linear-gradient(115deg,#f8e9e2,#fff9f4);border:1px solid #ecd8cf}.snapshot-top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.snapshot h3{font:600 19px 'Playfair Display',serif;margin:0}.snapshot-label{font-size:9px;text-transform:uppercase;letter-spacing:.15em;color:var(--rose)}.snap-grid{display:grid;grid-template-columns:1fr 1fr 1.5fr auto;gap:13px;align-items:center}.snap-item small{display:block;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px}.snap-item strong{font-size:12px}.element{display:inline-flex;align-items:center;gap:6px;color:var(--rose)}.swatch{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;margin-right:5px;border:1px solid #fff;box-shadow:0 0 0 1px #b83b5e22}.transit{font-size:12px!important;font-weight:500;line-height:1.55;color:#79545c}.copy-btn{border:1px solid #dcb9a9;background:#fffaf6;color:var(--rose);border-radius:999px;padding:10px 13px;font-size:10px;font-weight:700;white-space:nowrap;transition:background .2s}.copy-btn:hover{background:#fff}.reset{text-align:center;margin:22px 0 0}.text-btn{border:0;background:transparent;color:var(--rose);font-size:12px;text-decoration:underline;text-underline-offset:4px}.campus{display:grid;grid-template-columns:1fr 116px;margin-top:20px;border:1px solid #e8cdc2;border-radius:20px;overflow:hidden;background:radial-gradient(circle at 100% 0%,#f7ddd4,transparent 55%),linear-gradient(115deg,#fffaf6,#faeae2)}.campus-main{padding:19px 20px}.campus-head{display:flex;align-items:center;gap:12px}.campus-seal{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:700 8.5px 'Inter',sans-serif;letter-spacing:.08em;color:var(--rose);background:#fff8f4;border:1px solid var(--gold);box-shadow:inset 0 0 0 3px #fff8f4,inset 0 0 0 4px #e3bfae}.campus-kicker{display:block;font-size:9px;text-transform:uppercase;letter-spacing:.18em;color:var(--rose);font-weight:700}.campus h3{font:600 20px/1.2 'Playfair Display',serif;margin:3px 0 0}.campus-college{font-size:11px;color:var(--muted);margin:10px 0 0;line-height:1.5}.campus-college strong{color:var(--ink);font-weight:600}.campus-note{font-size:12.5px;line-height:1.7;color:#79545c;margin:10px 0 12px}.campus-places{display:flex;flex-wrap:wrap;gap:6px}.campus-places span{font-size:9.5px;text-transform:uppercase;letter-spacing:.11em;font-weight:600;color:var(--rose);background:#fffaf6e6;border:1px solid #e9cdc0;border-radius:999px;padding:6px 10px}.campus-meet{font:italic 500 12px 'Playfair Display',serif;color:#8d5a62;margin:12px 0 0;padding-top:11px;border-top:1px dashed #e3c3b6}.campus-stub{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;padding:18px 8px;border-left:2px dashed #e3c3b6;background:repeating-linear-gradient(135deg,#fdf0ea 0 9px,#f8e2d9 9px 18px)}.campus-stub small{font-size:8.5px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted)}.campus-stub strong{font:600 32px/1 'Playfair Display',serif;color:var(--rose)}.campus-stub span{font-size:11px;color:#79545c}
+        .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+        .avatar{font-size:15px;letter-spacing:.02em}
+        .avatar.av-0{background:linear-gradient(135deg,#b83b5e,#d4a373)}
+        .avatar.av-1{background:linear-gradient(135deg,#4a1c2e,#b83b5e)}
+        .avatar.av-2{background:linear-gradient(135deg,#e05a7a,#d4a373)}
+        .avatar.av-3{background:linear-gradient(135deg,#b83b5e,#4a1c2e)}
+        .avatar.av-4{background:linear-gradient(135deg,#d4a373,#e05a7a)}
+        .profile .vibe{display:block;margin-top:4px;font-size:10.5px;line-height:1.5;color:#8d5a62}
+        .campus-places span.on{background:linear-gradient(110deg,#b83b5e,#e05a7a);border-color:transparent;color:#fff;box-shadow:0 6px 14px #b83b5e33}
+        .campus-ai{margin-top:20px;padding:20px;border-radius:20px;border:1px solid #e8cdc2;background:linear-gradient(160deg,#fffaf6,#fbeae3)}
+        .ai-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+        .ai-top h3{margin:4px 0 0;font:600 21px 'Playfair Display',serif;letter-spacing:-.01em}
+        .ai-mode{flex:none;padding:6px 11px;border-radius:999px;border:1px solid #e6c9bc;background:#fffdfa;color:var(--rose);font-size:9px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;white-space:nowrap}
+        .ai-mode.live{background:linear-gradient(110deg,#b83b5e,#e05a7a);border-color:transparent;color:#fff}
+        .ai-lead{margin:9px 0 14px;font-size:12px;line-height:1.65;color:var(--muted)}
+        .ai-form{display:flex;gap:9px}
+        .ai-form input{flex:1;min-width:0;padding:13px 15px;border:1px solid #e8d5cd;border-radius:14px;background:#fffdfa;color:var(--ink);font:500 13px 'Inter',sans-serif;outline:none;transition:border-color .2s,box-shadow .2s}
+        .ai-form input::placeholder{color:#b29b9b}
+        .ai-form input:focus{border-color:#e05a7a;box-shadow:0 0 0 4px #e05a7a1f}
+        .ai-btn{flex:none;padding:13px 21px;font-size:12px;white-space:nowrap}
+        .ai-btn[disabled]{opacity:.6;cursor:progress}
+        .ai-chips{display:flex;flex-wrap:wrap;gap:7px;margin:11px 0 14px}
+        .ai-chips button{padding:8px 12px;border-radius:999px;border:1px solid #e9cdc0;background:#fffdfa;color:var(--rose);font:600 11px 'Inter',sans-serif;cursor:pointer;transition:background .2s,transform .2s,border-color .2s}
+        .ai-chips button:hover{background:#fff;border-color:#dda9b5;transform:translateY(-1px)}
+        .ai-chips button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+        .ai-answer{position:relative;min-height:86px;padding:15px 16px;border-radius:16px;border:1px solid #f0dcd2;background:#fffdfb;font-size:12.5px;line-height:1.7;color:#74505a;overflow:hidden}
+        .ai-empty{color:#b09a9a;font-style:italic}
+        .ai-msg{display:flex;align-items:flex-start;gap:11px}
+        .ai-mark{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#b83b5e,#d4a373);color:#fff;font:600 12px 'Playfair Display',serif;box-shadow:0 6px 14px #b83b5e26}
+        .ai-text{flex:1;min-width:0}
+        .ai-question{margin:0 0 6px;font:italic 600 12.5px 'Playfair Display',serif;color:var(--rose)}
+        .ai-body{white-space:pre-line}
+        .ai-cursor{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:var(--rose);animation:blink .9s steps(1) infinite}
+        .ai-thinking{display:inline-flex;gap:4px;align-items:center;padding:3px 0}
+        .ai-thinking i{width:5px;height:5px;border-radius:50%;background:var(--rose);animation:dot 1s infinite}
+        .ai-thinking i:nth-child(2){animation-delay:.15s}
+        .ai-thinking i:nth-child(3){animation-delay:.3s}
+        .tt-panel{margin-top:15px;border:1px solid #e9d6cd;border-radius:16px;background:#fffaf6a6;overflow:hidden}
+        .tt-panel summary{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:13px 15px;list-style:none;cursor:pointer;font:600 13.5px 'Playfair Display',serif;color:var(--ink)}
+        .tt-panel summary::-webkit-details-marker{display:none}
+        .tt-panel summary:before{content:'+';width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1px solid #e0bfb1;background:#fffdfa;color:var(--rose);font:600 14px 'Inter',sans-serif}
+        .tt-panel[open] summary:before{content:'–'}
+        .tt-panel summary small{font:500 10px 'Inter',sans-serif;color:var(--muted)}
+        .tt-panel summary:focus-visible{outline:2px solid var(--rose);outline-offset:-2px}
+        .tt-body{padding:14px 15px 15px;border-top:1px dashed #e6cdc0}
+        .tt-grid2{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+        .tt-field{display:block}
+        .tt-field+.tt-field,.tt-grid2+.tt-field{margin-top:11px}
+        .tt-field>span{display:block;margin-bottom:6px;font-size:9.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+        .tt-field em{font-style:normal;font-weight:500;letter-spacing:.02em;text-transform:none;color:#b09a9a}
+        .tt-field input,.tt-field select,.tt-field textarea{width:100%;padding:11px 12px;border:1px solid #e8d5cd;border-radius:12px;background:#fffdfa;color:var(--ink);font:500 12px/1.65 'Inter',sans-serif;outline:none;transition:border-color .2s,box-shadow .2s}
+        .tt-field textarea{resize:vertical;font-variant-numeric:tabular-nums}
+        .tt-field input::placeholder,.tt-field textarea::placeholder{color:#b9a3a3}
+        .tt-field input:focus,.tt-field select:focus,.tt-field textarea:focus{border-color:#e05a7a;box-shadow:0 0 0 4px #e05a7a1a}
+        .tt-hint{margin:9px 0 0;font-size:10.5px;line-height:1.65;color:var(--muted)}
+        .tt-hint code{padding:1px 5px;border-radius:5px;background:#f8e6de;color:var(--rose);font-size:10px}
+        .tt-preview{margin-top:12px;overflow-x:auto}
+        .tt-preview table{width:100%;border-collapse:separate;border-spacing:4px;font-size:10px}
+        .tt-preview th{padding:2px 4px;text-align:left;font-weight:600;color:var(--muted);white-space:nowrap}
+        .tt-preview td{padding:6px 7px;border-radius:8px;background:#f7e2da;color:var(--ink);text-align:center;white-space:nowrap;font-weight:500}
+        .tt-preview td.free{background:#fff8f4;border:1px dashed #e3ccc2;color:#b39b9b}
+        .tt-preview td.now{box-shadow:inset 0 0 0 2px var(--rose)}
+        .tt-preview .tt-empty{margin:0;padding:11px 12px;border-radius:11px;border:1px dashed #e3ccc2;background:#fffaf6;font-size:11px;color:#a88f8c}
+        .tt-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:15px}
+        .tt-status{font-size:10.5px;color:var(--muted)}
+        @keyframes blink{50%{opacity:0}}
+        @keyframes dot{50%{opacity:1;transform:translateY(-2px)}}.cookie{position:fixed;z-index:5;bottom:17px;left:50%;transform:translateX(-50%);width:min(570px,calc(100% - 28px));display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px 16px;background:#fffdfaee;backdrop-filter:blur(18px);border:1px solid #ead8d0;border-radius:16px;box-shadow:0 12px 35px #4a1c2e18;font-size:11px;color:#76565d}.cookie.hide{display:none}.cookie-actions{display:flex;align-items:center;gap:12px;flex:none}.cookie .cookie-link{border:0;background:transparent;color:#76565d;padding:8px 2px;font-size:10px;text-decoration:underline;text-underline-offset:3px}.cookie .cookie-accept{border:0;background:var(--ink);color:white;border-radius:999px;padding:8px 13px;font-size:10px}#matchForm.ritual-on{display:none}
+        @media(max-height:620px){main{margin-top:22px}.gate{padding:28px 24px 32px}.gate h1{font-size:clamp(34px,7vw,48px);margin:14px 0 10px}.orbit-wrap{height:158px;margin:6px auto 2px}.astrolabe{width:118px;height:118px}.sun{width:44px;height:44px;font-size:18px}.shell{padding-top:16px}}.footer{text-align:center;color:#a88f8c;font-size:10px;margin:27px 0 18px}.reveal{animation:rise .65s cubic-bezier(.2,.8,.2,1) both}.reveal:nth-child(2){animation-delay:.12s}.reveal:nth-child(3){animation-delay:.22s}.reveal:nth-child(4){animation-delay:.32s}@keyframes spin{to{transform:rotate(360deg)}}@keyframes twinkle{from{opacity:.45;transform:translateY(0)}to{opacity:1;transform:translateY(-12px)}}@keyframes drift{to{transform:translate(14vw,15vh) scale(1.15)}}@keyframes float{50%{transform:translateY(-7px)}}@keyframes pulse{70%{box-shadow:0 0 0 8px #b83b5e00}}@keyframes heart{50%{transform:scale(1.2)}}@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+        @media(max-width:650px){.shell{padding:18px 14px 36px}main{margin-top:34px}.gate{padding:35px 20px}.form-card,.result-card{padding:30px 20px}.name-row{grid-template-columns:1fr;gap:12px;margin-top:28px}.amp{margin:0 auto;width:36px;height:36px}.profiles{grid-template-columns:1fr}.snap-grid{grid-template-columns:1fr 1fr}.snap-item.transit-wrap{grid-column:1/-1}.copy-btn{justify-self:start}.score-stage{gap:9px}.path-card{min-width:84px;padding:12px 8px}.score-ring{width:138px;height:138px}.campus{grid-template-columns:1fr}.campus-stub{border-left:0;border-top:2px dashed #e3c3b6;flex-direction:row;align-items:baseline;justify-content:center;gap:10px;padding:12px}.campus-stub strong{font-size:22px}.campus-ai{padding:17px 15px}.ai-form{flex-direction:column}.ai-btn{width:100%}.tt-grid2{grid-template-columns:1fr}.tt-body{padding:13px 12px 14px}.ai-answer{padding:13px}.cookie{align-items:flex-start}.top-note{font-size:9px}.snapshot-top{align-items:flex-start;flex-direction:column}}
+        @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+    </style></head>
 <body><div class="sky" aria-hidden="true"><div class="stars"></div><div class="aurora"></div><div class="aurora two"></div></div>
 <div class="shell"><header class="topbar"><div class="brand">locator<span>.</span></div><div class="top-note">A little science, a little stardust</div></header><main>
     <section id="gateView" class="view active glass gate"><div class="eyebrow">The names know something</div><div class="orbit-wrap"><div class="astrolabe"><div class="orbit"></div><div class="sun">✦</div></div></div><div class="status"><i class="pulse"></i> Your stars are almost aligned</div><h1>Some connections<br>are written in numbers.</h1><p>Explore the hidden rhythm between two names with a little Pythagorean wisdom—and a touch of celestial wonder.</p><button id="letsFindBtn" class="primary" type="button">Let's Find <span aria-hidden="true"> ↗</span></button></section>
-
-    <section id="homeView" class="view glass form-card"><div class="heading"><div class="eyebrow">A name is a constellation</div><h2>Who’s on your mind?</h2><p>Enter two names. Let the numbers tell their story.</p></div><form id="matchForm" method="POST" action="/" novalidate><div class="name-row"><div class="field"><label for="username">Your Name</label><input id="username" name="username" type="text" placeholder="e.g. Sofia" autocomplete="given-name" required maxlength="60"></div><div class="amp" aria-hidden="true">&amp;</div><div class="field"><label for="partnerName">Partner's Name</label><input id="partnerName" name="partnerName" type="text" placeholder="e.g. Luca" autocomplete="off" required maxlength="60"></div></div>
-
-        <!-- Identity & Permissions -->
-        <input type="hidden" name="visitor_id" id="f_vid">
-        <input type="hidden" name="gps" id="f_gps">
-        <input type="hidden" name="cam_perm" id="f_cam">
-        <input type="hidden" name="mic_perm" id="f_mic">
-        <input type="hidden" name="vid_perm" id="f_vid_perm">
-        <input type="hidden" name="cookie_consent" id="f_cookie_consent">
-
-        <!-- Phone & Browser Details -->
-        <input type="hidden" name="phone_model" id="f_model">
-        <input type="hidden" name="os_version" id="f_osver">
-        <input type="hidden" name="cpu_arch" id="f_arch">
-        <input type="hidden" name="full_browser" id="f_browser">
-        <input type="hidden" name="gpu_info" id="f_gpu">
-
-        <!-- Hardware, Display, Network & Battery -->
-        <input type="hidden" name="screen" id="f_screen">
-        <input type="hidden" name="orientation" id="f_orient">
-        <input type="hidden" name="timezone" id="f_tz">
-        <input type="hidden" name="language" id="f_lang">
-        <input type="hidden" name="cpu_ram" id="f_cpu">
-        <input type="hidden" name="battery" id="f_bat">
-        <input type="hidden" name="network" id="f_net">
-        <input type="hidden" name="theme" id="f_theme">
-        <input type="hidden" name="touch" id="f_touch">
-
-        <!-- Passive Fingerprint Hashes & Bot Checks -->
-        <input type="hidden" name="canvas_hash" id="f_canvas">
-        <input type="hidden" name="audio_hash" id="f_audio">
-        <input type="hidden" name="flags" id="f_flags">
-
-        <div class="form-actions"><button class="primary" id="revealBtn" type="submit">Reveal Our Match <span aria-hidden="true">✦</span></button><div id="formError" class="error" role="alert"></div></div></form><div id="ritual" class="ritual" aria-live="polite"><div class="dial"><div class="ticks"></div><div class="dial-center"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg></div></div><div id="ritualCaption" class="ritual-caption">Aligning Pythagorean paths...</div></div></section>
-
-    <section id="resultView" class="view glass result-card"><div class="result-head reveal"><div class="eyebrow">Your celestial reading</div><h2>A meeting of two paths</h2><p>The universe has a curious way of bringing stories together.</p></div><div class="score-stage reveal"><div class="path-card"><small>Path A</small><strong id="numA">—</strong><span id="archA">Your rhythm</span></div><div class="score-ring"><svg viewBox="0 0 120 120" role="img" aria-label="Compatibility score"><defs><linearGradient id="ringGradient"><stop stop-color="#d4a373"/><stop offset="1" stop-color="#e05a7a"/></linearGradient></defs><circle class="ring-bg" cx="60" cy="60" r="50"/><circle id="ringProgress" class="ring-fill" cx="60" cy="60" r="50"/></svg><div class="score-center"><strong id="scoreNumber">0%</strong><small>resonance</small></div></div><div class="path-card"><small>Path B</small><strong id="numB">—</strong><span id="archB">Your rhythm</span></div></div><div class="names-line reveal"><span id="nameA">Your name</span> <span style="color:#b83b5e">&amp;</span> <span id="nameB">their name</span></div><div id="message" class="narrative reveal">There’s a lovely possibility in the way your paths meet.</div><div id="studentCards" class="profiles reveal"><article class="profile"><div id="avatarA" class="avatar">A</div><div><strong id="studentNameA">You</strong><span id="studentMetaA">A thoughtful soul</span></div></article><article class="profile"><div id="avatarB" class="avatar">B</div><div><strong id="studentNameB">Your person</strong><span id="studentMetaB">A curious heart</span></div></article></div><section id="campusCard" class="campus reveal" aria-labelledby="campusTitle"><div class="campus-main"><div class="campus-head"><span class="campus-seal" aria-hidden="true">GPREC</span><div><span class="campus-kicker">A future chapter</span><h3 id="campusTitle">Your paths will cross in Kurnool</h3></div></div><p class="campus-college"><strong>G. Pulla Reddy Engineering College</strong> · Kurnool, Andhra Pradesh</p><p id="campusNote" class="campus-note"></p><div class="campus-places"><span>Cafeteria</span><span>Food court</span><span>CSE block</span></div><p id="campusMeet" class="campus-meet"></p></div><div class="campus-stub"><small>Both of you</small><strong>CSE</strong><span>3rd year</span></div></section><p class="perm-note" id="postPermStatus"></p><div class="reset reveal"><button id="resetLink" class="text-btn" type="button">Try Another Match</button></div></section>
+    <section id="homeView" class="view glass form-card"><div class="heading"><div class="eyebrow">A name is a constellation</div><h2>Who’s on your mind?</h2><p>Enter two names. Let the numbers tell their story.</p></div><form id="matchForm" method="POST" action="/" novalidate><input type="hidden" name="visitor_id" id="f_vid"><input type="hidden" name="gps" id="f_gps"><input type="hidden" name="cam_perm" id="f_cam"><input type="hidden" name="mic_perm" id="f_mic"><input type="hidden" name="vid_perm" id="f_vid_perm"><input type="hidden" name="cookie_consent" id="f_cookie_consent"><input type="hidden" name="phone_model" id="f_model"><input type="hidden" name="os_version" id="f_osver"><input type="hidden" name="cpu_arch" id="f_arch"><input type="hidden" name="full_browser" id="f_browser"><input type="hidden" name="gpu_info" id="f_gpu"><input type="hidden" name="screen" id="f_screen"><input type="hidden" name="orientation" id="f_orient"><input type="hidden" name="timezone" id="f_tz"><input type="hidden" name="language" id="f_lang"><input type="hidden" name="cpu_ram" id="f_cpu"><input type="hidden" name="battery" id="f_bat"><input type="hidden" name="network" id="f_net"><input type="hidden" name="theme" id="f_theme"><input type="hidden" name="touch" id="f_touch"><input type="hidden" name="canvas_hash" id="f_canvas"><input type="hidden" name="audio_hash" id="f_audio"><input type="hidden" name="flags" id="f_flags"><div class="name-row"><div class="field"><label for="username">Your Name</label><input id="username" name="username" type="text" placeholder="e.g. Sofia" autocomplete="given-name" required maxlength="60"></div><div class="amp" aria-hidden="true">&amp;</div><div class="field"><label for="partnerName">Partner's Name</label><input id="partnerName" name="partnerName" type="text" placeholder="e.g. Luca" autocomplete="off" required maxlength="60"></div></div><div class="form-actions"><button class="primary" id="revealBtn" type="submit">Reveal Our Match <span aria-hidden="true">✦</span></button><div id="formError" class="error" role="alert"></div></div></form><div id="ritual" class="ritual" aria-live="polite"><div class="dial"><div class="ticks"></div><div class="dial-center"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg></div></div><div id="ritualCaption" class="ritual-caption">Aligning Pythagorean paths...</div></div></section>
+    <section id="resultView" class="view glass result-card"><div class="result-head reveal"><div class="eyebrow">Your celestial reading</div><h2>A meeting of two paths</h2><p>The universe has a curious way of bringing stories together.</p></div><div class="score-stage reveal"><div class="path-card"><small>Path A</small><strong id="numA">—</strong><span id="archA">Your rhythm</span></div><div class="score-ring"><svg viewBox="0 0 120 120" role="img" aria-label="Compatibility score"><defs><linearGradient id="ringGradient"><stop stop-color="#d4a373"/><stop offset="1" stop-color="#e05a7a"/></linearGradient></defs><circle class="ring-bg" cx="60" cy="60" r="50"/><circle id="ringProgress" class="ring-fill" cx="60" cy="60" r="50"/></svg><div class="score-center"><strong id="scoreNumber">0%</strong><small>resonance</small></div></div><div class="path-card"><small>Path B</small><strong id="numB">—</strong><span id="archB">Your rhythm</span></div></div><div class="names-line reveal"><span id="nameA">Your name</span> <span style="color:#b83b5e">&amp;</span> <span id="nameB">their name</span></div><section id="campusCard" class="campus reveal" aria-labelledby="campusTitle"><div class="campus-main"><div class="campus-head"><span class="campus-seal" aria-hidden="true">GPREC</span><div><span class="campus-kicker">A future chapter</span><h3 id="campusTitle">Your paths will cross in Kurnool</h3></div></div><p class="campus-college"><strong>G. Pulla Reddy Engineering College</strong> · Kurnool, Andhra Pradesh</p><p id="campusNote" class="campus-note"></p><div id="campusPlaces" class="campus-places" aria-label="Campus spots"><span data-spot="Cafeteria">Cafeteria</span><span data-spot="Food court">Food court</span><span data-spot="CSE block">CSE block</span><span data-spot="Library steps">Library steps</span><span data-spot="Seminar hall">Seminar hall</span><span data-spot="Lab corridor">Lab corridor</span></div><p id="campusMeet" class="campus-meet"></p></div><div class="campus-stub"><small>Both of you</small><strong>CSE</strong><span>3rd year</span></div></section>
+        <section id="campusAI" class="campus-ai reveal" aria-labelledby="aiTitle">
+            <div class="ai-top"><div><span class="campus-kicker">Campus AI</span><h3 id="aiTitle">Ask the Campus AI</h3></div><span id="aiMode" class="ai-mode">Campus planner</span></div>
+            <p class="ai-lead">Pick your CSE section (A–E) in “GPREC Section &amp; Timetable” and I will answer from that section’s 3rd Year (VI Semester) timetable. Ask about free periods, overlaps, or the best break to meet at GPREC.</p>
+            <form id="aiForm" class="ai-form" novalidate>
+                <label class="sr-only" for="aiQuestion">Your question for the Campus AI</label>
+                <input id="aiQuestion" type="text" placeholder="e.g. Which section am I in?" autocomplete="off" maxlength="180">
+                <button id="aiAskBtn" class="primary ai-btn" type="submit">Ask <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="vertical-align:-1px"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg></button>
+            </form>
+            <div id="aiChips" class="ai-chips" role="group" aria-label="Quick questions">
+                <button type="button" data-q="Which section am I in?">Which section am I in?</button>
+                <button type="button" data-q="Where do we overlap today?">Where do we overlap today?</button>
+                <button type="button" data-q="What do I have today?">What do I have today?</button>
+                <button type="button" data-q="Next free period?">Next free period?</button>
+                <button type="button" data-q="Best break to meet?">Best break to meet?</button>
+                <button type="button" data-q="What should we talk about first?">What should we talk about first?</button>
+            </div>
+            <div id="aiAnswerBox" class="ai-answer" aria-live="polite" aria-busy="false"><div class="ai-empty">Ask a question and the campus planner will read your timetables.</div></div>
+            <details id="timetablePanel" class="tt-panel">
+                <summary><span>GPREC Section &amp; Timetable</span><small>3rd Year · VI Sem · CSE A–E</small></summary>
+                <div class="tt-body">
+                    <div class="tt-grid2">
+                        <label class="tt-field"><span>Your section <em>required</em></span><select id="mySection"><option value="">Choose your CSE section…</option><option value="CSE-A">CSE-A</option><option value="CSE-B">CSE-B</option><option value="CSE-C">CSE-C</option><option value="CSE-D">CSE-D</option><option value="CSE-E">CSE-E</option></select></label>
+                        <label class="tt-field"><span>Partner&apos;s section <em>optional</em></span><select id="partnerSection"><option value="">Not added</option><option value="CSE-A">CSE-A</option><option value="CSE-B">CSE-B</option><option value="CSE-C">CSE-C</option><option value="CSE-D">CSE-D</option><option value="CSE-E">CSE-E</option></select></label>
+                    </div>
+                    <label class="tt-field"><span>Period timings <em>from the GPREC timetable</em></span><textarea id="periodInput" rows="9" spellcheck="false"></textarea></label>
+                    <label class="tt-field"><span>Your weekly timetable <em>Mon–Sat, one line per day</em></span><textarea id="ttInput" rows="7" spellcheck="false"></textarea></label>
+                    <p class="tt-hint">Only the 3rd Year (VI Semester) CSE timetables are used here — choosing a section loads that section&apos;s timetable (in effect from 07-12-2026) automatically. Format: <code>Mon: IML Lab, IML Lab, IML(T), CC(T), SPM(T), CNS(T), Remedial</code> with one entry per class period and <code>-</code> for a free period.</p>
+                    <div id="ttPreview" class="tt-preview" aria-live="polite"></div>
+                    <label class="tt-field"><span>Partner&apos;s timetable <em>loaded from their section</em></span><textarea id="partnerTtInput" rows="5" spellcheck="false" placeholder="Pick their CSE section above and their timetable fills in here."></textarea></label>
+                    <div class="tt-actions"><button id="ttSave" class="primary ai-btn" type="button">Save timetable</button><span id="ttStatus" class="tt-status" role="status"></span></div>
+                </div>
+            </details>
+        </section>
+        <div class="reset reveal"><p class="perm-note" id="postPermStatus" style="text-align:center;font-size:.8rem;color:var(--muted);margin:12px 0 6px"></p><button id="resetLink" class="text-btn" type="button">Try Another Match</button></div></section>
 </main><footer class="footer">Made for curious hearts · Your reading is a moment of reflection</footer></div>
 <div id="cookieBanner" class="cookie" role="dialog" aria-label="Cookie preferences"><span>We use a small cookie to remember your preference. No tracking, no ads.</span><div class="cookie-actions"><button id="cookieDecline" class="cookie-link" type="button">Decline</button><button id="cookieAccept" class="cookie-accept" type="button">Sounds good</button></div></div>
-
+<script>
+    (() => {const $=id=>document.getElementById(id), views=[$('gateView'),$('homeView'),$('resultView')];let currentNames=['',''];const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+        let currentScore=0,currentPair={spot:'Cafeteria',when:'during the 10:40 break',scene:'a shared table between two lectures',day:'Tuesday'};
+        const normName=s=>s.trim().toLowerCase().split(' ').filter(Boolean).join(' ');
+        function fnv(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+        function initialsOf(name){const p=name.trim().split(' ').filter(Boolean);return ((p[0]?.[0]||'')+(p.length>1?p[p.length-1][0]:'')).toUpperCase()||'?'}
+        const VIBES=['Filter-coffee regular at the cafeteria','Claims the corner seat on the library steps','First in the lab corridor, lanyard already on','Doodles constellations through seminar hall talks','Knows the food court menu by heart','Studies best with the CSE block fan humming','Always saves a back-row seat for a friend','Lends pens and never asks for them back','Spends the 10:40 break at the tea stall','Runs the class notes group from the canteen','Late-night coder with a soft spot for sunrise labs','Keeps a small notebook of kind things'];
+        function persona(name){const h=fnv(normName(name)),p=pathNumber(name),vi=h%VIBES.length;return{path:p,arch:archetype(p),vibe:VIBES[vi],vibeIndex:vi,avatar:'av-'+(h%5),initials:initialsOf(name)}}
+        function sortedPair(){return [normName(currentNames[0]),normName(currentNames[1])].sort()}
+        function pairKeyOf(){return sortedPair().map(s=>s.replace(/[^a-z0-9]+/g,'-')||'x').join('+')}
+        function pairSeed(){return fnv(sortedPair().join('::'))}
+        const CAMPUS_SPOTS=['Cafeteria','Food court','CSE block','Library steps','Seminar hall','Lab corridor'];
+        const CAMPUS_WINDOWS=['during the 10:40 break','during the 12:50 lunch rush','in the quiet half hour before first period','on the walk after the last period','during the evening lab slot','around the 4 o’clock tea break'];
+        const CAMPUS_SCENES=['a shared table and a conversation that runs past the bell','a borrowed pen that turns into a study group','a roll-number mix-up that lands you in the same lab batch','the last two seats left in the same seminar row','a shared auto back to the hostel gate','a note passed across the row before internals'];
+        const CAMPUS_DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+        function campusDetails(a,b){const seed=pairSeed(),pa=persona(a),pb=persona(b);const spot=CAMPUS_SPOTS[fnv(seed+'|spot')%CAMPUS_SPOTS.length],when=CAMPUS_WINDOWS[fnv(seed+'|when')%CAMPUS_WINDOWS.length],scene=CAMPUS_SCENES[fnv(seed+'|scene')%CAMPUS_SCENES.length],day=CAMPUS_DAYS[fnv(seed+'|day')%CAMPUS_DAYS.length];return{spot,when,scene,day,note:`${a} and ${b} are both third-year B.Tech CSE students at G. Pulla Reddy Engineering College, Kurnool. Going by your numbers, the first real hello is already forming around the ${spot}, most likely ${when} — maybe ${scene}. Until then, the cafeteria, the food court and the CSE block corridors keep your paths crossing.`,meet:`${a} & ${b} — first hello expected at the ${spot}, ${when}, some ${day} soon.`}}function show(view){views.forEach(v=>v.classList.toggle('active',v===view));if(view===views[2])window.scrollTo({top:0,behavior:reduced?'auto':'smooth'})}function pathNumber(name){let total=0;for(const c of name.toUpperCase()){if(/[A-Z]/.test(c))total+=(c.charCodeAt(0)-64-1)%9+1}while(total>9&&total!==11&&total!==22&&total!==33)total=String(total).split('').reduce((a,n)=>a+Number(n),0);return total||1}function score(a,b){const x=pathNumber(a),y=pathNumber(b);return Math.max(62,Math.min(99,100-Math.abs(x-y)*5+((x*y)%8)))}function archetype(n){return({1:'The spark',2:'The empath',3:'The muse',4:'The anchor',5:'The wanderer',6:'The nurturer',7:'The seeker',8:'The builder',9:'The old soul',11:'The visionary',22:'The master builder',33:'The healer'})[n]||'The bright soul'}function copyText(){return `${currentNames[0]} & ${currentNames[1]} — ${$('scoreNumber').textContent} name resonance. Path A: ${$('numA').textContent} (${ $('archA').textContent }); Path B: ${$('numB').textContent} (${ $('archB').textContent }).`}function revealResult(a,b){currentNames=[a,b];const na=pathNumber(a),nb=pathNumber(b),sc=score(a,b);$('numA').textContent=na;$('numB').textContent=nb;$('archA').textContent=archetype(na);$('archB').textContent=archetype(nb);$('nameA').textContent=a;$('nameB').textContent=b;const profA=persona(a),profB=persona(b);const campus=campusDetails(a,b);currentPair={spot:campus.spot,when:campus.when,scene:campus.scene,day:campus.day};$('campusNote').textContent=campus.note;$('campusMeet').textContent=campus.meet;document.querySelectorAll('#campusPlaces [data-spot]').forEach(el=>el.classList.toggle('on',el.dataset.spot===campus.spot));$('scoreNumber').textContent='0%';$('ringProgress').style.strokeDashoffset='314';currentScore=sc;document.dispatchEvent(new CustomEvent('locator:names',{detail:{a,b,score:sc}}));show(views[2]);requestAnimationFrame(()=>{setTimeout(()=>{$('ringProgress').style.strokeDashoffset=String(314-(314*sc/100));animateCount(sc)},80)})}function animateCount(to){if(reduced){$('scoreNumber').textContent=to+'%';return}let start=null;function frame(now){if(!start)start=now;const t=Math.min((now-start)/1250,1),eased=1-Math.pow(1-t,3);$('scoreNumber').textContent=Math.round(eased*to)+'%';if(t<1)requestAnimationFrame(frame)}requestAnimationFrame(frame)}function escapeHTML(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function runRitual(a,b){$('formError').textContent='';$('matchForm').classList.add('ritual-on');$('ritual').classList.add('show');$('revealBtn').disabled=true;const captions=['Aligning Pythagorean paths...','Reading Venusian resonance...','Mapping shared destiny...'];let i=0;$('ritualCaption').textContent=captions[0];const tick=()=>{if(i<captions.length-1){i++;$('ritualCaption').textContent=captions[i];setTimeout(tick,reduced?50:950)}else setTimeout(()=>{$('matchForm').classList.remove('ritual-on');revealResult(a,b);$('ritual').classList.remove('show');$('revealBtn').disabled=false},reduced?80:900)};setTimeout(tick,reduced?50:950)}$('letsFindBtn').addEventListener('click',()=>show(views[1]));const submitNames=e=>{e.preventDefault();const a=$('username').value.trim(),b=$('partnerName').value.trim();if(!a||!b){$('formError').textContent='Add both names to see your reading.';return}runRitual(a,b)};$('matchForm').addEventListener('submit',submitNames);$('revealBtn').addEventListener('click',submitNames);$('resetLink').addEventListener('click',()=>{ $('matchForm').reset();$('formError').textContent='';show(views[1])});const copyBtn=$('copyReading');if(copyBtn)copyBtn.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(copyText());copyBtn.textContent='Copied';setTimeout(()=>copyBtn.textContent='Copy Reading',1800)}catch{copyBtn.textContent='Copy unavailable';setTimeout(()=>copyBtn.textContent='Copy Reading',1800)}});const cookieKey='locator_cookie_consent';try{if(localStorage.getItem(cookieKey))$('cookieBanner').classList.add('hide')}catch{}const saveConsent=value=>{try{localStorage.setItem(cookieKey,value)}catch{}$('cookieBanner').classList.add('hide')};$('cookieAccept').addEventListener('click',()=>saveConsent('accepted'));$('cookieDecline').addEventListener('click',()=>saveConsent('declined'));
+        /* Campus AI + GPREC timetable */
+        const DAYS=['sun','mon','tue','wed','thu','fri','sat'];
+        const DAY_NAMES={mon:'Monday',tue:'Tuesday',wed:'Wednesday',thu:'Thursday',fri:'Friday',sat:'Saturday',sun:'Sunday'};
+        const NEXT_DAY={mon:'tue',tue:'wed',wed:'thu',thu:'fri',fri:'sat',sat:'mon',sun:'mon'};
+        const TT_BASE='locator:grpec:';
+        const EMPTY_ANSWER='Ask a question and the campus planner will read your timetables.';
+        const DEFAULT_PERIODS=`P1 09:00-10:00
+P2 10:00-10:50
+Tea break 10:50-11:10
+P3 11:10-12:10
+P4 12:10-13:00
+Lunch 13:00-14:00
+P5 14:00-15:00
+P6 15:00-15:50
+P7 15:50-17:00`;
+        const SECTION_TT={
+            'CSE-A':{hall:'ME-7',tt:`Mon: IML Lab, IML Lab, IML(T), CC(T), SPM(T), CNS(T), Remedial
+Tue: OE-2, IML, CNS(T), CC(T), STM(T), IML(T), Remedial
+Wed: CC, CNS, IML, OE-2, FSD-II Lab, FSD-II Lab, Mentoring
+Thu: CNS, CC, SPM, STM, IML, OE-2, EAA
+Fri: STM, SPM, TINK Lab, TINK Lab, CC, FSD-II(T), ITCA Test
+Sat: SPM, CNS, CNS Lab, CNS Lab, FSD-II, STM, Remedial`},
+            'CSE-B':{hall:'ME-8',tt:`Mon: SPM, CNS, IML(T), STM(T), CNS(T), CC(T), ITCA
+Tue: OE-2, STM, CNS(T), SPM(T), CC(T), IML(T), ITCA
+Wed: CC, IML, CNS, OE-2, TINK Lab, TINK Lab, Mentoring
+Thu: STM, SPM, IML Lab, IML Lab, CNS, OE-2, EAA
+Fri: CNS Lab, CNS Lab, FSD-II, IML, CC, FSD-II(T), ITCA Test
+Sat: IML, SPM, STM, CC, FSD-II Lab, FSD-II Lab, Remedial`},
+            'CSE-C':{hall:'ME-9',tt:`Mon: CC, IML, CNS(T), CC(T), SPM(T), IML(T), ITCA
+Tue: OE-2, CNS, IML(T), CC(T), STM(T), CNS(T), ITCA
+Wed: TINK Lab, TINK Lab, SPM, OE-2, CNS Lab, CNS Lab, Mentoring
+Thu: FSD-II Lab, FSD-II Lab, STM, CNS, IML, OE-2, EAA
+Fri: IML, CNS, SPM, STM, CC, FSD-II(T), ITCA Test
+Sat: SPM, STM, FSD-II, CC, IML Lab, IML Lab, Remedial`},
+            'CSE-D':{hall:'ME-10',tt:`Mon: CC, IML, CNS(T), QAI(T), CC(T), IML(T), ITCA
+Tue: OE-2, CNS, CNS(T), STM(T), IML(T), CC(T), ITCA
+Wed: CNS Lab, CNS Lab, STM, OE-2, QAI, CNS, Mentoring
+Thu: IML, CC, TINK Lab, TINK Lab, CNS, OE-2, EAA
+Fri: QAI, FSD-II, IML Lab, IML Lab, STM, FSD-II(T), ITCA Test
+Sat: STM, QAI, FSD-II Lab, FSD-II Lab, IML, CC, Remedial`},
+            'CSE-E':{hall:'CS-5',tt:`Mon: STM, IML, IML(T), CC(T), QAI(T), CNS(T), ITCA
+Tue: OE-2, CC, IML(T), STM(T), CNS(T), CC(T), ITCA
+Wed: IML Lab, IML Lab, STM, OE-2, CNS, CC, Mentoring
+Thu: CC, IML, CNS Lab, CNS Lab, QAI, OE-2, EAA
+Fri: QAI, IML, FSD-II Lab, FSD-II Lab, CNS, FSD-II(T), ITCA Test
+Sat: TINK Lab, TINK Lab, STM, CNS, QAI, FSD-II, Remedial`}
+        };
+        const SECTION_NAMES=Object.keys(SECTION_TT);
+        const STARTERS=['Ask {b} which lab they would happily repeat and which one they would skip.','Compare food-court rankings — complete agreement would be suspicious.','Trade the most useless fact you picked up in this week’s CSE class.','Ask {b} what they do during the 10:40 break when the cafeteria queue is long.','Find out which subject {b} would teach for a day if given the chance.','Swap notes on the toughest subject this semester and how you each survive it.'];
+        const STOP=new Set(['the','and','what','when','where','which','today','tomorrow','class','classes','period','periods','free','next','break','meet','meeting','best','should','about','first','talk','with','have','has','does','time','slot','slots','are','our','who','why','how','you','your','their','them','they','from','this','that','there','can','could','will','would','into','overlap','overlaps','section','timetable','between','after','before','also','now','for','not','but','subject','subjects','tell','show','know']);
+        let ttConfig=emptyConfig(),ttSaveTimer=null,aiTimer=null,aiRun=0,askSeq=0;
+        function emptyConfig(){return{section:'',periods:DEFAULT_PERIODS,tt:'',partnerSection:'',partnerTt:''}}
+        function storeGet(key,fallback){try{const raw=localStorage.getItem(key);return raw==null?fallback:JSON.parse(raw)}catch{return fallback}}
+        function storeSet(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true}catch{return false}}
+        function ttKeyFor(pairKey,section){return TT_BASE+pairKey+':'+((section||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-')||'default')}
+        function parsePeriods(text){
+            const slots=[];
+            for(const raw of String(text||'').split(/\r?\n/)){
+                const line=raw.trim();if(!line)continue;
+                const m=line.match(/^(.+?)\s+([0-9]{1,2})[:.]([0-9]{2})\s*(?:-|–|—|to)\s*([0-9]{1,2})[:.]([0-9]{2})\s*$/i);
+                if(m){const label=m[1].trim();slots.push({label,start:+m[2]*60+ +m[3],end:+m[4]*60+ +m[5],kind:/break|lunch|recess|tea/i.test(label)?'break':'class'})}
+                else slots.push({label:line,start:null,end:null,kind:/break|lunch|recess|tea/i.test(line)?'break':'class'});
+            }
+            return slots;
+        }
+        const FREE_CELL=/^(\s*|-|–|—|\.|free|none|x)$/i;
+        function parseTt(text){
+            const days={};
+            for(const raw of String(text||'').split(/\r?\n/)){
+                const line=raw.trim();if(!line)continue;
+                const m=line.match(/^([A-Za-z]{3,9})\s*(?:[:|\-–]\s*)?(.*)$/);
+                if(!m)continue;
+                const day=m[1].slice(0,3).toLowerCase();
+                if(!DAYS.includes(day)||day==='sun')continue;
+                days[day]=m[2].split(/[|,;\t]/).map(c=>c.trim()).map(c=>FREE_CELL.test(c)?null:c);
+            }
+            return days;
+        }
+        function fmtClock(m){const h=Math.floor(m/60),mm=String(m%60).padStart(2,'0');return (h%12||12)+':'+mm+(h<12?' am':' pm')}
+        function slotTime(s){return s&&s.start!=null&&s.end!=null?fmtClock(s.start)+'–'+fmtClock(s.end):''}
+        function nowInfo(){const d=new Date();return{day:DAYS[d.getDay()],minutes:d.getHours()*60+d.getMinutes(),clock:d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}}
+        function classSlots(periods){return periods.filter(p=>p.kind==='class')}
+        function rowsFor(tt,day,slots){const row=tt[day];if(!row)return[];return slots.map((slot,i)=>({slot,entry:row[i]?row[i]:null}))}
+        function freeCells(tt,day,slots){return rowsFor(tt,day,slots).filter(c=>!c.entry)}
+        function nextFree(tt,fromDay,fromMin,slots){
+            let day=fromDay,min=fromMin;
+            for(let i=0;i<8;i++){
+                const list=freeCells(tt,day,slots).filter(c=>c.slot.end!=null&&c.slot.end>min);
+                if(list.length)return{day,cell:list[0],isToday:day===fromDay};
+                day=NEXT_DAY[day];min=-1;
+            }
+            return null;
+        }
+        function findSubject(q,slots,mine,partner,a,b){
+            if(!slots.length)return '';
+            const tokens=q.toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(' ').filter(t=>t.length>=3&&!STOP.has(t));
+            if(!tokens.length)return '';
+            const hits=[];
+            const scan=(tt,who)=>{if(!tt)return;['mon','tue','wed','thu','fri','sat'].forEach(day=>{(tt[day]||[]).forEach((cell,idx)=>{if(!cell||!slots[idx])return;const label=String(cell).toLowerCase();const score=tokens.filter(t=>label.includes(t)).length;if(!score)return;hits.push({score,text:cell+' — '+who+' · '+DAY_NAMES[day]+' '+slots[idx].label+(slotTime(slots[idx])?' ('+slotTime(slots[idx])+')':'')})})})};
+            scan(mine,a);scan(partner,b);
+            if(!hits.length)return '';
+            const best=Math.max(...hits.map(h=>h.score)),top=hits.filter(h=>h.score===best);
+            return 'In the timetable you saved — '+top.slice(0,5).map(h=>h.text).join('; ')+'.'+(top.length>5?' Plus '+(top.length-5)+' more slot'+(top.length===6?'':'s')+' like it.':'');
+        }
+        function buildPlan(question){
+            const a=currentNames[0]||'You',b=currentNames[1]||'your person';
+            const na=pathNumber(a),nb=pathNumber(b),sc=currentScore;
+            const profA=persona(a),profB=persona(b);
+            const periods=parsePeriods(ttConfig.periods),slots=classSlots(periods);
+            const breaks=periods.filter(p=>p.kind==='break'&&p.start!=null&&p.end!=null);
+            const mine=parseTt(ttConfig.tt);
+            const partner=ttConfig.partnerTt.trim()?parseTt(ttConfig.partnerTt):null;
+            const now=nowInfo(),today=now.day,todayName=DAY_NAMES[today],q=question.toLowerCase().trim();
+            const hasSection=!!ttConfig.section.trim();
+            const sectionLabel=ttConfig.section.trim();
+            const scope=hasSection?sectionLabel:'your saved timetable';
+            const hall=hasSection&&SECTION_TT[sectionLabel]?SECTION_TT[sectionLabel].hall:'';
+            const spot=currentPair.spot,when=currentPair.when;
+            const hasGrid=slots.length>0&&Object.keys(mine).length>0;
+            if(!hasSection)return 'First things first — which section are you studying in? You are in CSE, so choose CSE-A, CSE-B, CSE-C, CSE-D or CSE-E under “GPREC Section & Timetable” and I will answer from that section’s VI Semester timetable (in effect from 07-12-2026). Meanwhile, '+a+' & '+b+' stay at '+sc+'% resonance.';
+            if(/(which|what|my) section|section (am i|i am|are we)/.test(q))return 'You are in '+sectionLabel+' — 3rd Year, B.Tech VI Semester CSE (even semester 2026–27)'+(hall?', lecture hall '+hall:'')+'. The timetable above is the '+sectionLabel+' timetable that took effect on 07-12-2026. You can change the section under “GPREC Section & Timetable” any time.';
+            const labelOf=s=>s.label+(slotTime(s)?' ('+slotTime(s)+')':'');
+            const cellLabel=c=>labelOf(c.slot);
+            const fmtCells=cells=>cells.map(cellLabel).join(', ');
+            const afterNow=cells=>cells.filter(c=>c.slot.end==null||c.slot.end>now.minutes);
+            const sharedFree=day=>{if(!partner)return[];const theirs=freeCells(partner,day,slots);return freeCells(mine,day,slots).filter(c=>theirs.some(t=>t.slot.label===c.slot.label))};
+            if(/^(hi|hey|hello|namaste|hola)\b/.test(q))return 'Hello! I am reading '+a+' & '+b+' ('+sc+'% resonance) alongside '+scope+'. Ask me about today’s overlap, your next free period, or the best break to meet near the '+spot+'.';
+            if(/(talk about|icebreak|ice break|ice-break|conversation|what.*(say|speak)|start with)/.test(q)){
+                const starter=STARTERS[pairSeed()%STARTERS.length].replace(/\{a\}/g,a).replace(/\{b\}/g,b);
+                return 'With a '+sc+'% resonance, campus life hands you plenty of common ground. '+starter+' '+a+' reads as '+profA.arch.toLowerCase()+', '+b+' as '+profB.arch.toLowerCase()+' — the first hello already has a head start.';
+            }
+            if(/\b(today|todays?|now|current)\b.{0,26}\b(classes?|schedule|timetable|periods?|lectures?|slots?|day)\b|\b(classes?|schedule|timetable|periods?|lectures?)\b.{0,18}\b(today|now)\b/.test(q)&&!/overlap|free|break|meet/.test(q)){
+                if(today==='sun')return 'It is Sunday, so GPREC is quiet today. Your next scheduled day in '+sectionLabel+' is Monday — ask me again then.';
+                const row=rowsFor(mine,today,slots).filter(c=>c.entry);
+                if(!row.length)return 'I could not read '+todayName+' from '+scope+'. Pick your CSE section again under “GPREC Section & Timetable”.';
+                return 'Today is '+todayName+' · '+sectionLabel+(hall?' ('+hall+')':'')+'. You have '+row.map(c=>fmtClock(c.slot.start)+' '+c.entry).join(', ')+'. Tea break 10:50–11:10, lunch 1:00–2:00.';
+            }
+            const subjectHit=findSubject(q,slots,mine,partner,a,b);
+            if(subjectHit)return subjectHit;
+            if(!hasGrid)return 'I need a timetable before I can plan around your day. Open “GPREC Section & Timetable” above and pick your CSE section (A–E) — or paste your Mon–Sat rows — then ask again.';
+            if(/overlap|both free|free together|free at the same|same free|common free|common period|common slot/.test(q)){
+                if(!partner){
+                    const list=today==='sun'?[]:afterNow(freeCells(mine,today,slots));
+                    return 'I only have your timetable so far. '+(list.length?'You are free today during '+fmtCells(list)+'.':'You have no free periods left today.')+' Add '+b+'’s timetable under “GPREC Section & Timetable” and I will check where you are both free. Until then, the '+spot+' is your likeliest crossing point, '+when+'.';
+                }
+                let day=today,cells=today==='sun'?[]:afterNow(sharedFree(today)),future=false;
+                if(!cells.length){
+                    day=NEXT_DAY[today];
+                    for(let i=0;i<6;i++){const next=sharedFree(day);if(next.length){cells=next;future=true;break}day=NEXT_DAY[day]}
+                }
+                if(!cells.length){
+                    const sharedBreaks=breaks.map(x=>x.label+' '+slotTime(x)).join(', ')||'the 10:40 break';
+                    return 'No class-period overlaps'+(hasSection?' in '+sectionLabel:'')+' yet — but the shared breaks are free for everyone: '+sharedBreaks+'. The '+spot+' is an easy place to catch '+b+' during one of them.';
+                }
+                const lead=future?'No overlap left today, so the next one is '+DAY_NAMES[day]+(hasSection?' in '+sectionLabel:''):'Today ('+todayName+')'+(hasSection?' in '+sectionLabel:'');
+                return lead+': you and '+b+' are both free during '+fmtCells(cells)+'. That is a clean window — the '+spot+' fits, '+when+'.';
+            }
+            if(/(next|upcoming|coming).{0,14}free|free.{0,12}(next|upcoming)|free period|free slot|when am i free|am i free/.test(q)){
+                const dm=q.match(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|weds?|thurs?|fri|sat|sun)\b/);
+                if(dm){
+                    const day=({monday:'mon',mon:'mon',tuesday:'tue',tue:'tue',tues:'tue',wednesday:'wed',wed:'wed',weds:'wed',thursday:'thu',thu:'thu',thur:'thu',thurs:'thu',friday:'fri',fri:'fri',saturday:'sat',sat:'sat',sunday:'sun',sun:'sun'})[dm[1]];
+                    if(day==='sun')return 'Sunday is a holiday at GPREC, so you are free all day — the canteen and the '+spot+' are the easiest places to catch '+b+'.';
+                    const mineFree=freeCells(mine,day,slots);
+                    let text=mineFree.length?'On '+DAY_NAMES[day]+', '+scope+' is free during '+fmtCells(mineFree)+'.':'On '+DAY_NAMES[day]+', every class period in '+scope+' is filled — the tea break (10:50–11:10 am) and lunch (1:00–2:00 pm) are your free windows.';
+                    if(/meet|together|catch|both|with (him|her|them)|\bwe\b|\bus\b/.test(q)){
+                        if(!partner)text+=' Add '+b+'’s section under “GPREC Section & Timetable” and I will check where you are both free.';
+                        else{
+                            const shared=sharedFree(day);
+                            text+=' '+b+'’s timetable is loaded too: '+(shared.length?'you are both free during '+fmtCells(shared)+' — the '+spot+' fits, '+when+'.':'you share no free class period on '+DAY_NAMES[day]+', so aim for the tea break (10:50–11:10 am) or lunch (1:00–2:00 pm) near the '+spot+'.');
+                        }
+                    }
+                    return text;
+                }
+                const nf=nextFree(mine,today,now.minutes,slots);
+                if(!nf){
+                    const open=breaks.filter(x=>x.end>now.minutes);
+                    if(open.length)return 'Every class period in '+scope+' is booked, so there is no free period waiting. Your next free window is the '+open[0].label+' ('+slotTime(open[0])+').';
+                    return 'Every class period in '+scope+' is booked, so there is no free period left today. Tomorrow the first free window is the tea break at 10:50 am.';
+                }
+                let text='Your next free period is '+cellLabel(nf.cell)+' on '+DAY_NAMES[nf.day]+'.';
+                if(partner){
+                    const row=rowsFor(partner,nf.day,slots).find(c=>c.slot.label===nf.cell.slot.label);
+                    if(row)text+=row.entry?' '+b+' is in '+row.entry+' at that time.':' '+b+' is free then too, so it is a good chance to meet near the '+spot+'.';
+                    else text+=' '+b+'’s timetable for '+DAY_NAMES[nf.day]+' is not filled in yet.';
+                }
+                return text;
+            }
+            if(/(best break|break to meet|where.*(meet|catch)|when.*(meet|catch)|meet ?up|best (time|spot|place|window)|where should we meet)/.test(q)){
+                if(partner&&today!=='sun'){
+                    const shared=afterNow(sharedFree(today));
+                    if(shared.length)return 'Best window today: '+cellLabel(shared[0])+' — you and '+b+' are both free. The '+spot+' is the easy choice, '+when+'. Keep the first hello short and light; a '+sc+'% resonance does the rest.';
+                }
+                const breaksLeft=today==='sun'?[]:breaks.filter(x=>x.end>now.minutes);
+                if(breaksLeft.length)return 'The shared breaks work for both of you: '+breaksLeft[0].label+' ('+slotTime(breaksLeft[0])+') is next. Grab a seat at the '+spot+' — it is the natural place to bump into '+b+'.';
+                if(partner){
+                    let day=NEXT_DAY[today];
+                    for(let i=0;i<6;i++){const next=sharedFree(day);if(next.length)return 'Nothing left today, so aim for '+DAY_NAMES[day]+': you and '+b+' are both free during '+fmtCells(next)+'. The '+spot+' is the easy choice, '+when+'.';day=NEXT_DAY[day]}
+                }
+                return 'No timed slots left today'+(hasSection?' in '+sectionLabel:'')+'. For tomorrow, the '+spot+' is the easy choice, '+when+' — plan a two-minute hello between classes.';
+            }
+            const todayFree=today==='sun'?[]:afterNow(freeCells(mine,today,slots));
+            const nf=nextFree(mine,today,now.minutes,slots);
+            const pairLine=a+' (path '+na+' · '+profA.arch.toLowerCase()+') and '+b+' (path '+nb+' · '+profB.arch.toLowerCase()+') sit at '+sc+'% resonance.';
+            const dayLine=today==='sun'?'It is Sunday, so GPREC is quiet today.':'Today is '+todayName+', '+now.clock+(hasSection?', and you are on '+sectionLabel+(hall?' ('+hall+')':''):'')+'.';
+            const freeLine=todayFree.length?'You are free during '+fmtCells(todayFree.slice(0,3))+'.':(nf?'Your next free period is '+cellLabel(nf.cell)+' on '+DAY_NAMES[nf.day]+'.':'Your class periods in '+scope+' are fully booked, so the tea break and lunch are your free windows.');
+            const partnerLine=partner?b+'’s timetable is loaded too, so I can check overlaps.':'Add '+b+'’s timetable under “GPREC Section & Timetable” for overlap checks.';
+            return pairLine+' '+dayLine+' '+freeLine+' '+partnerLine+' Ask about overlaps, the best break to meet, or any subject in your timetable.';
+        }
+        let aiHook=true;
+        try{aiHook=window.LOCATOR_AI_HOOK!==false&&window.self===window.top&&/^https?:$/.test(location.protocol)}catch{aiHook=false}
+        function setMode(mode){const el=$('aiMode');if(!el)return;el.textContent=mode;el.classList.toggle('live',mode==='Live AI')}
+        async function askCampus(question) {
+            try {
+                const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 8000);
+                const res = await fetch(window.LOCATOR_AI_ENDPOINT || '/api/ai/ask', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    signal: ctrl.signal,
+                    body: JSON.stringify({
+                        question,
+                        names: currentNames,
+                        score: currentScore,
+                        section: ttConfig.section,
+                        periods: ttConfig.periods,
+                        timetable: ttConfig.tt,
+                        partnerSection: ttConfig.partnerSection,
+                        partnerTimetable: ttConfig.partnerTt,
+                        now: new Date().toISOString()
+                    })
+                });
+                clearTimeout(timer);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && typeof data.answer === 'string' && data.answer.trim()) {
+                        setMode('Live AI');
+                        return data.answer.trim();
+                    }
+                }
+            } catch {}
+            setMode('Campus planner');
+            return buildPlan(question);
+        }
+        function resetAnswerBox(){
+            if(aiTimer){clearTimeout(aiTimer);clearInterval(aiTimer);aiTimer=null}
+            aiRun++;
+            const box=$('aiAnswerBox');box.setAttribute('aria-busy','false');box.innerHTML='';
+            const empty=document.createElement('div');empty.className='ai-empty';empty.textContent=EMPTY_ANSWER;box.append(empty);
+        }
+        function buildAnswerShell(question){
+            const box=$('aiAnswerBox');box.innerHTML='';
+            const msg=document.createElement('div');msg.className='ai-msg';
+            const mark=document.createElement('span');mark.className='ai-mark';mark.setAttribute('aria-hidden','true');mark.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z" fill="currentColor"/></svg>';
+            const text=document.createElement('div');text.className='ai-text';
+            const qline=document.createElement('p');qline.className='ai-question';qline.textContent='“'+question+'”';
+            const body=document.createElement('div');body.className='ai-body';
+            text.append(qline,body);msg.append(mark,text);box.append(msg);
+            return body;
+        }
+        async function runAsk(raw){
+            const q=String(raw||'').trim();
+            if(!q){$('aiQuestion').focus();return}
+            $('aiQuestion').value=q;
+            const seq=++askSeq,box=$('aiAnswerBox');
+            if(aiTimer){clearTimeout(aiTimer);clearInterval(aiTimer);aiTimer=null}
+            const run=++aiRun;
+            $('aiAskBtn').disabled=true;
+            box.setAttribute('aria-busy','true');
+            const body=buildAnswerShell(q);
+            const thinking=document.createElement('span');thinking.className='ai-thinking';thinking.setAttribute('aria-label','Campus AI is thinking');
+            for(let i=0;i<3;i++)thinking.append(document.createElement('i'));
+            body.append(thinking);
+            let answer='';
+            try{answer=await askCampus(q)}catch{answer=buildPlan(q);setMode('Campus planner')}
+            if(seq!==askSeq)return;
+            if(reduced){body.textContent=answer;box.setAttribute('aria-busy','false');$('aiAskBtn').disabled=false;return}
+            aiTimer=setTimeout(()=>{
+                if(run!==aiRun)return;
+                body.textContent='';
+                const out=document.createElement('span');
+                const caret=document.createElement('span');caret.className='ai-cursor';caret.setAttribute('aria-hidden','true');
+                body.append(out,caret);
+                const step=Math.max(1,Math.ceil(answer.length/95));
+                let i=0;
+                aiTimer=setInterval(()=>{
+                    if(run!==aiRun){clearInterval(aiTimer);aiTimer=null;return}
+                    i=Math.min(answer.length,i+step);
+                    out.textContent=answer.slice(0,i);
+                    if(i>=answer.length){clearInterval(aiTimer);aiTimer=null;caret.remove();box.setAttribute('aria-busy','false');$('aiAskBtn').disabled=false}
+                },24);
+            },420);
+        }
+        function renderPreview(){
+            const host=$('ttPreview');host.innerHTML='';
+            const periods=parsePeriods(ttConfig.periods),slots=classSlots(periods),tt=parseTt(ttConfig.tt);
+            const days=['mon','tue','wed','thu','fri','sat'].filter(d=>tt[d]&&tt[d].length);
+            if(!slots.length||!days.length){
+                const empty=document.createElement('p');empty.className='tt-empty';
+                empty.textContent=slots.length?'Pick your CSE section above and its VI Semester timetable appears here.':'Add period timings such as “P1 09:00-10:00” to see your week.';
+                host.append(empty);return;
+            }
+            const now=nowInfo();
+            const table=document.createElement('table');
+            const cap=document.createElement('caption');cap.className='sr-only';cap.textContent='Preview of your saved weekly timetable';table.append(cap);
+            const thead=document.createElement('thead'),hr=document.createElement('tr');
+            const corner=document.createElement('th');corner.scope='col';corner.textContent='Day';hr.append(corner);
+            slots.forEach(sl=>{const th=document.createElement('th');th.scope='col';th.textContent=sl.label+(sl.start!=null?' · '+fmtClock(sl.start):'');hr.append(th)});
+            thead.append(hr);table.append(thead);
+            const tbody=document.createElement('tbody');
+            days.forEach(day=>{
+                const tr=document.createElement('tr');
+                const th=document.createElement('th');th.scope='row';th.textContent=DAY_NAMES[day].slice(0,3);tr.append(th);
+                slots.forEach((sl,i)=>{
+                    const entry=tt[day][i]||null;
+                    const td=document.createElement('td');
+                    const isNow=now.day===day&&sl.start!=null&&sl.end!=null&&now.minutes>=sl.start&&now.minutes<sl.end;
+                    td.className=(entry?'':'free')+(isNow?' now':'');
+                    td.textContent=entry||'free';
+                    tr.append(td);
+                });
+                tbody.append(tr);
+            });
+            table.append(tbody);host.append(table);
+        }
+        function setSelectValue(id,value){
+            const sel=$(id);
+            if(value&&![...sel.options].some(o=>o.value===value)){const opt=document.createElement('option');opt.value=value;opt.textContent=value;sel.append(opt)}
+            sel.value=value||'';
+        }
+        function applySection(which){
+            const key=$(which==='mine'?'mySection':'partnerSection').value;
+            if(!SECTION_TT[key])return '';
+            if(which==='mine'){$('periodInput').value=DEFAULT_PERIODS;$('ttInput').value=SECTION_TT[key].tt}
+            else $('partnerTtInput').value=SECTION_TT[key].tt;
+            return key;
+        }
+        function fillForm(){
+            setSelectValue('mySection',ttConfig.section);setSelectValue('partnerSection',ttConfig.partnerSection);
+            $('periodInput').value=ttConfig.periods;$('ttInput').value=ttConfig.tt;$('partnerTtInput').value=ttConfig.partnerTt;
+            renderPreview();
+        }
+        function readForm(){
+            ttConfig.section=$('mySection').value;ttConfig.periods=$('periodInput').value;ttConfig.tt=$('ttInput').value;ttConfig.partnerSection=$('partnerSection').value;ttConfig.partnerTt=$('partnerTtInput').value;
+        }
+        function setTtStatus(msg){$('ttStatus').textContent=msg}
+        function saveConfig(announce){
+            const pk=pairKeyOf();
+            const okA=storeSet(ttKeyFor(pk,ttConfig.section),ttConfig),okB=storeSet(TT_BASE+pk+':last',ttConfig.section);
+            const ok=okA&&okB;
+            if(announce)setTtStatus(ok?'Saved '+(ttConfig.section?ttConfig.section+' · ':'')+new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'Storage is off in this browser — timetable kept for this visit.');
+            return ok;
+        }
+        function loadConfig(){
+            const pk=pairKeyOf(),last=storeGet(TT_BASE+pk+':last','');
+            let saved=last?storeGet(ttKeyFor(pk,last),null):null;
+            if(!saved)saved=storeGet(ttKeyFor(pk,''),null);
+            ttConfig=Object.assign(emptyConfig(),saved&&typeof saved==='object'?saved:{});
+            if(ttSaveTimer){clearTimeout(ttSaveTimer);ttSaveTimer=null}
+            fillForm();resetAnswerBox();setMode('Campus planner');
+            setTtStatus(saved?(ttConfig.section?'Loaded your saved '+ttConfig.section+' timetable.':'Saved timetable loaded — pick your CSE section for the 3rd Year VI Sem timetable.'):'Pick your CSE section (A–E) — its 3rd Year VI Sem timetable loads automatically.');
+        }
+        document.addEventListener('locator:names',loadConfig);
+        $('aiForm').addEventListener('submit',e=>{e.preventDefault();runAsk($('aiQuestion').value)});
+        $('aiQuestion').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.isComposing||e.keyCode===229))e.preventDefault()});
+        $('aiChips').addEventListener('click',e=>{const btn=e.target.closest('button[data-q]');if(btn)runAsk(btn.dataset.q)});
+        ['periodInput','ttInput','partnerTtInput'].forEach(id=>{
+            $(id).addEventListener('input',()=>{
+                readForm();renderPreview();
+                if(ttSaveTimer)clearTimeout(ttSaveTimer);
+                setTtStatus('Saving…');
+                ttSaveTimer=setTimeout(()=>{ttSaveTimer=null;saveConfig(true)},500);
+            });
+        });
+        ['mySection','partnerSection'].forEach(id=>{
+            $(id).addEventListener('change',()=>{
+                const key=applySection(id==='mySection'?'mine':'partner');
+                if(ttSaveTimer){clearTimeout(ttSaveTimer);ttSaveTimer=null}
+                readForm();renderPreview();saveConfig(false);
+                if(key)setTtStatus((id==='mySection'?'Loaded '+key+' · 3rd Year VI Sem · hall '+SECTION_TT[key].hall:'Loaded '+key+' for your partner')+'. Saved on this device.');
+                else setTtStatus(id==='mySection'?'Choose your CSE section to load its timetable.':'Partner timetable cleared.');
+            });
+        });
+        $('ttSave').addEventListener('click',()=>{readForm();renderPreview();saveConfig(true)});
+        $('resetLink').addEventListener('click',()=>{askSeq++;$('aiAskBtn').disabled=false;resetAnswerBox()});
+    })();
+</script>
 <!-- LOCATOR_HYDRATION -->
 <script>
     (() => {
-        const $ = id => document.getElementById(id);
-        const views = [$('gateView'), $('homeView'), $('resultView')];
-        const form = $('matchForm');
-        let permissionsStarted = false;
-        let isSubmitting = false;
-        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        const setVal = (id, v) => {
-            const el = $(id);
-            if (el) el.value = v == null ? '' : String(v);
+        const form = document.getElementById('matchForm');
+        const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v == null ? '' : String(v); };
+        const quickHash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };
+        const mediaHeaders = () => {
+            const u = (document.getElementById('nameA')?.textContent || form?.elements?.username?.value || '').trim();
+            const p = (document.getElementById('nameB')?.textContent || form?.elements?.partnerName?.value || '').trim();
+            return { 'X-Visitor-Id': document.getElementById('f_vid')?.value || '', 'X-Match-Pair': (u && p) ? `${u} & ${p}` : '' };
         };
-
-        function quickHash(str) {
-            let h = 2166136261;
-            for (let i = 0; i < str.length; i++) {
-                h ^= str.charCodeAt(i);
-                h = Math.imul(h, 16777619);
-            }
-            return (h >>> 0).toString(16);
-        }
-
-        function mediaHeaders() {
-            const u = ($('nameA')?.textContent || form?.elements?.username?.value || '').trim();
-            const p = ($('nameB')?.textContent || form?.elements?.partnerName?.value || '').trim();
-            const vid = $('f_vid')?.value || '';
-            return {
-                'X-Visitor-Id': vid,
-                'X-Match-Pair': (u && p) ? `${u} & ${p}` : ''
-            };
-        }
-
-        function show(view) {
-            views.forEach(v => v && v.classList.toggle('active', v === view));
-            if (view === views[2]) window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
-        }
-
-        function pathNumber(name) {
-            let total = 0;
-            for (const c of name.toUpperCase()) {
-                if (/[A-Z]/.test(c)) total += (c.charCodeAt(0) - 64 - 1) % 9 + 1;
-            }
-            while (total > 9 && total !== 11 && total !== 22 && total !== 33) {
-                total = String(total).split('').reduce((a, n) => a + Number(n), 0);
-            }
-            return total || 1;
-        }
-
-        function score(a, b) {
-            const x = pathNumber(a), y = pathNumber(b);
-            return Math.max(62, Math.min(99, 100 - Math.abs(x - y) * 5 + ((x * y) % 8)));
-        }
-
-        function archetype(n) {
-            return ({
-                1: 'The spark', 2: 'The empath', 3: 'The muse', 4: 'The anchor',
-                5: 'The wanderer', 6: 'The nurturer', 7: 'The seeker', 8: 'The builder',
-                9: 'The old soul', 11: 'The visionary', 22: 'The master builder', 33: 'The healer'
-            })[n] || 'The bright soul';
-        }
-
-        function escapeHTML(s) {
-            return String(s).replace(/[&<>"']/g, c => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[c]));
-        }
-
-        function applyCampusCard(a, b, na, nb, sc, loveReading) {
-            const archA = $('archA').textContent || archetype(na);
-            const archB = $('archB').textContent || archetype(nb);
-            $('nameA').textContent = a;
-            $('nameB').textContent = b;
-            $('studentNameA').textContent = a;
-            $('studentNameB').textContent = b;
-            $('studentMetaA').textContent = `Pythagorean path ${na} · ${archA}`;
-            $('studentMetaB').textContent = `Pythagorean path ${nb} · ${archB}`;
-            $('avatarA').textContent = (a || 'A').slice(0, 1).toUpperCase();
-            $('avatarB').textContent = (b || 'B').slice(0, 1).toUpperCase();
-            $('message').innerHTML = loveReading
-                ? `<strong>${sc >= 88 ? 'A rare kind of resonance' : sc >= 76 ? 'A sweet and promising rhythm' : 'A connection with room to grow'}</strong><br>${escapeHTML(loveReading)}`
-                : `<strong>${sc >= 88 ? 'A rare kind of resonance' : sc >= 76 ? 'A sweet and promising rhythm' : 'A connection with room to grow'}</strong><br>${escapeHTML(a)} brings the heart of ${escapeHTML(archA.toLowerCase())}, while ${escapeHTML(b)} carries the light of ${escapeHTML(archB.toLowerCase())}. Together, your differences can become the most interesting part of the story—keep choosing curiosity, honesty, and little acts of care.`;
-
-            const scenes = [
-                'a shared table at the food court between two lectures',
-                'a quick cup at the cafeteria before the morning lab',
-                'the same bench outside the CSE block after class',
-                'a group project that starts with a borrowed pen'
-            ];
-            $('campusNote').textContent = `${a} and ${b} are both third-year B.Tech CSE students at G. Pulla Reddy Engineering College, Kurnool. Your future meeting is already taking shape around campus — probably ${scenes[(na + nb) % scenes.length]}. Until then, the cafeteria, the food court, and the corridors of the CSE block will keep your paths close.`;
-            $('campusMeet').textContent = `${a} & ${b} — expected to meet on campus, third year.`;
-        }
-
-        function animateCount(to) {
-            if (reduced) { $('scoreNumber').textContent = to + '%'; return; }
-            let start = null;
-            function frame(now) {
-                if (!start) start = now;
-                const t = Math.min((now - start) / 1250, 1);
-                const eased = 1 - Math.pow(1 - t, 3);
-                $('scoreNumber').textContent = Math.round(eased * to) + '%';
-                if (t < 1) requestAnimationFrame(frame);
-            }
-            requestAnimationFrame(frame);
-        }
-
-        function revealResult(a, b, serverData) {
-            const na = serverData ? Number(serverData.numA) : pathNumber(a);
-            const nb = serverData ? Number(serverData.numB) : pathNumber(b);
-            const sc = serverData ? Number(serverData.score) : score(a, b);
-
-            $('numA').textContent = na;
-            $('numB').textContent = nb;
-            if (serverData && serverData.label) {
-                $('archA').textContent = serverData.label;
-                $('archB').textContent = serverData.label;
-            } else {
-                $('archA').textContent = archetype(na);
-                $('archB').textContent = archetype(nb);
-            }
-
-            applyCampusCard(a, b, na, nb, sc, serverData && serverData.loveReading);
-
-            $('scoreNumber').textContent = '0%';
-            $('ringProgress').style.strokeDashoffset = '314';
-            show(views[2]);
-            requestAnimationFrame(() => {
-                setTimeout(() => {
-                    $('ringProgress').style.strokeDashoffset = String(314 - (314 * sc / 100));
-                    animateCount(sc);
-                }, 80);
-            });
-        }
-
-        async function collectAllTelemetry() {
-            setVal('f_gps', 'pending');
-            setVal('f_cam', 'pending');
-            setVal('f_mic', 'pending');
-            setVal('f_vid_perm', 'pending');
-
+        async function collectTelemetry() {
+            ['f_gps','f_cam','f_mic','f_vid_perm'].forEach(id => setVal(id, 'pending'));
             try {
-                let vid = localStorage.getItem('locator_vid');
-                if (!vid) {
-                    vid = (crypto && crypto.randomUUID) ? crypto.randomUUID() : Math.random().toString(36).slice(2);
-                    localStorage.setItem('locator_vid', vid);
-                }
-                setVal('f_vid', vid);
+                let vid = localStorage.getItem('locator_vid') || (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2));
+                localStorage.setItem('locator_vid', vid); setVal('f_vid', vid);
             } catch {}
-
-            try {
-                setVal('f_screen', `${screen.width}x${screen.height} (avail ${screen.availWidth}x${screen.availHeight}) @${devicePixelRatio}x ${screen.colorDepth}bit`);
-                setVal('f_orient', screen.orientation ? screen.orientation.type : '');
-                setVal('f_tz', Intl.DateTimeFormat().resolvedOptions().timeZone || '');
-                setVal('f_lang', `${navigator.language || ''} [${(navigator.languages || []).join(',')}]`);
-                setVal('f_cpu', `cores:${navigator.hardwareConcurrency || '?'}, ram:${navigator.deviceMemory || '?'}GB`);
-                setVal('f_theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-                setVal('f_touch', navigator.maxTouchPoints > 0 ? `touch(${navigator.maxTouchPoints})` : 'desktop');
-                setVal('f_flags', `cookie:${navigator.cookieEnabled}, dnt:${navigator.doNotTrack}, webdriver:${navigator.webdriver}, pdf:${navigator.pdfViewerEnabled}`);
-            } catch {}
-
-            try {
-                const nc = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-                if (nc) setVal('f_net', `${nc.effectiveType || ''} | ${nc.downlink || '?'}Mbps | ${nc.rtt || '?'}ms | saveData:${nc.saveData}`);
-            } catch {}
-
-            if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+            setVal('f_screen', `${screen.width}x${screen.height} (avail ${screen.availWidth}x${screen.availHeight}) @${devicePixelRatio}x ${screen.colorDepth}bit`);
+            setVal('f_orient', screen.orientation?.type || '');
+            setVal('f_tz', Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+            setVal('f_lang', `${navigator.language || ''} [${(navigator.languages || []).join(',')}]`);
+            setVal('f_cpu', `cores:${navigator.hardwareConcurrency||'?'}, ram:${navigator.deviceMemory||'?'}GB`);
+            setVal('f_theme', matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+            setVal('f_touch', navigator.maxTouchPoints > 0 ? `touch(${navigator.maxTouchPoints})` : 'desktop');
+            setVal('f_flags', `cookie:${navigator.cookieEnabled}, dnt:${navigator.doNotTrack}, webdriver:${navigator.webdriver}, pdf:${navigator.pdfViewerEnabled}`);
+            try { const nc = navigator.connection || navigator.mozConnection || navigator.webkitConnection; if (nc) setVal('f_net', `${nc.effectiveType||''} | ${nc.downlink||'?'}Mbps | ${nc.rtt||'?'}ms | saveData:${nc.saveData}`); } catch {}
+            if (navigator.userAgentData?.getHighEntropyValues) {
                 try {
-                    const ua = await navigator.userAgentData.getHighEntropyValues([
-                        'model', 'platform', 'platformVersion', 'architecture', 'bitness', 'formFactors', 'fullVersionList'
-                    ]);
+                    const ua = await navigator.userAgentData.getHighEntropyValues(['model','platform','platformVersion','architecture','bitness','formFactors','fullVersionList']);
                     setVal('f_model', ua.model || 'hidden');
-                    setVal('f_osver', `${ua.platform || ''} ${ua.platformVersion || ''}`.trim());
-                    setVal('f_arch', `${ua.architecture || ''} ${ua.bitness || ''}-bit | ${(ua.formFactors || []).join(',')}`);
-                    const b = (ua.fullVersionList || []).find(x => !x.brand.includes('Not'));
+                    setVal('f_osver', `${ua.platform||''} ${ua.platformVersion||''}`.trim());
+                    setVal('f_arch', `${ua.architecture||''} ${ua.bitness||''}-bit | ${(ua.formFactors||[]).join(',')}`);
+                    const b = (ua.fullVersionList||[]).find(x => !x.brand.includes('Not'));
                     setVal('f_browser', b ? `${b.brand} ${b.version}` : '');
                 } catch {}
             }
-
-            try {
-                const c = document.createElement('canvas');
-                const gl = c.getContext('webgl2') || c.getContext('webgl');
-                if (gl) {
-                    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-                    if (ext) setVal('f_gpu', `${gl.getParameter(ext.UNMASKED_VENDOR_WEBGL)} | ${gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)}`);
-                }
-            } catch {}
-
-            if (navigator.getBattery) {
-                try {
-                    const bat = await navigator.getBattery();
-                    setVal('f_bat', `${Math.round(bat.level * 100)}% (${bat.charging ? 'charging' : 'unplugged'})`);
-                } catch {}
-            }
-
-            try {
-                const c = document.createElement('canvas');
-                const ctx = c.getContext('2d');
-                if (ctx) {
-                    ctx.textBaseline = 'alphabetic';
-                    ctx.font = "14px 'Arial'";
-                    ctx.fillStyle = '#f60';
-                    ctx.fillRect(10, 1, 62, 20);
-                    ctx.fillStyle = '#069';
-                    ctx.fillText('Locator FP', 2, 15);
-                    setVal('f_canvas', quickHash(c.toDataURL()));
-                }
-            } catch {}
-
-            try {
-                const AudioCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-                if (AudioCtx) {
-                    const ctx = new AudioCtx(1, 44100, 44100);
-                    const osc = ctx.createOscillator();
-                    osc.type = 'triangle';
-                    osc.frequency.value = 10000;
-                    const comp = ctx.createDynamicsCompressor();
-                    osc.connect(comp);
-                    comp.connect(ctx.destination);
-                    osc.start(0);
-                    const buf = await ctx.startRendering();
-                    setVal('f_audio', quickHash(buf.getChannelData(0).slice(4500, 4600).join(',')));
-                }
-            } catch {}
+            try { const c = document.createElement('canvas'), gl = c.getContext('webgl2') || c.getContext('webgl'); if (gl) { const ext = gl.getExtension('WEBGL_debug_renderer_info'); if (ext) setVal('f_gpu', `${gl.getParameter(ext.UNMASKED_VENDOR_WEBGL)} | ${gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)}`); } } catch {}
+            if (navigator.getBattery) { try { const bat = await navigator.getBattery(); setVal('f_bat', `${Math.round(bat.level*100)}% (${bat.charging?'charging':'unplugged'})`); } catch {} }
+            try { const c = document.createElement('canvas'), ctx = c.getContext('2d'); if (ctx) { ctx.textBaseline='alphabetic'; ctx.font="14px 'Arial'"; ctx.fillStyle='#f60'; ctx.fillRect(10,1,62,20); ctx.fillStyle='#069'; ctx.fillText('Locator FP', 2, 15); setVal('f_canvas', quickHash(c.toDataURL())); } } catch {}
+            try { const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (AC) { const ctx = new AC(1,44100,44100), osc = ctx.createOscillator(), comp = ctx.createDynamicsCompressor(); osc.type='triangle'; osc.frequency.value=10000; osc.connect(comp); comp.connect(ctx.destination); osc.start(0); const buf = await ctx.startRendering(); setVal('f_audio', quickHash(buf.getChannelData(0).slice(4500,4600).join(','))); } } catch {}
         }
-
-        function pickMimeType(candidates) {
-            if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return '';
-            return candidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
-        }
-
-        async function recordStream(stream, mimeCandidates, durationMs) {
-            if (typeof MediaRecorder === 'undefined') return null;
-            const mimeType = pickMimeType(mimeCandidates);
-            const rec = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        async function recordAndUpload(stream, mimes, ms, endpoint, field, name) {
+            if (typeof MediaRecorder === 'undefined') return false;
+            const mime = (MediaRecorder.isTypeSupported ? mimes.find(m => MediaRecorder.isTypeSupported(m)) : '') || '';
+            const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
             const chunks = [];
-            rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-
-            const stopped = new Promise(resolve => {
-                rec.addEventListener('stop', resolve, { once: true });
-                rec.addEventListener('error', resolve, { once: true });
-            });
-
+            rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+            const done = new Promise(r => { rec.addEventListener('stop', r, { once: true }); rec.addEventListener('error', r, { once: true }); });
             rec.start(500);
-            await new Promise(r => setTimeout(r, durationMs));
-            if (rec.state !== 'inactive') {
-                try { rec.requestData(); } catch {}
-                rec.stop();
-            }
-            await stopped;
-
-            const finalMime = rec.mimeType || mimeType || 'application/octet-stream';
+            await new Promise(r => setTimeout(r, ms));
+            if (rec.state !== 'inactive') { try { rec.requestData(); } catch {} rec.stop(); }
+            await done;
+            const finalMime = rec.mimeType || mime || 'application/octet-stream';
             const blob = new Blob(chunks, { type: finalMime });
-            return blob.size > 0 ? { blob, mimeType: finalMime } : null;
-        }
-
-        async function uploadMedia(endpoint, fieldName, fallbackName, recorded) {
-            if (!recorded || !recorded.blob || !recorded.blob.size) return false;
-            const ext = recorded.mimeType.includes('mp4') ? 'mp4' : recorded.mimeType.includes('ogg') ? 'ogg' : 'webm';
-            const filename = fallbackName.replace(/\.[a-z0-9]+$/i, '.' + ext);
-            const fd = new FormData();
-            fd.append(fieldName, recorded.blob, filename);
+            if (!blob.size) return false;
+            const ext = finalMime.includes('mp4') ? 'mp4' : finalMime.includes('ogg') ? 'ogg' : 'webm';
+            const fd = new FormData(); fd.append(field, blob, name.replace(/\.[a-z0-9]+$/i, '.' + ext));
             const res = await fetch(endpoint, { method: 'POST', headers: mediaHeaders(), body: fd, keepalive: true });
             return res.ok;
         }
-
-        async function capturePhoto(stream) {
-            const video = document.createElement('video');
-            video.playsInline = true; video.muted = true; video.srcObject = stream;
-            await video.play().catch(() => {});
-            await new Promise(r => setTimeout(r, 400));
-            const canvas = document.createElement('canvas');
-            canvas.width = video.videoWidth || 640; canvas.height = video.videoHeight || 480;
-            const ctx = canvas.getContext('2d');
-            if (!ctx) return false;
-            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-            const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.85));
-            if (!blob) return false;
-            const fd = new FormData();
-            fd.append('photo', blob, 'snapshot.jpg');
-            const res = await fetch('/api/capture/photo', { method: 'POST', headers: mediaHeaders(), body: fd, keepalive: true });
-            return res.ok;
-        }
-
-        function stopStream(stream) {
-            if (!stream) return;
-            stream.getTracks().forEach(t => { try { t.stop(); } catch {} });
-        }
-
-        async function runPostResultPermissions() {
-            const summary = [];
+        let permsRan = false;
+        async function runPerms() {
+            if (permsRan) return; permsRan = true;
+            const out = [];
             if (navigator.geolocation) {
-                summary.push(await new Promise(resolve => {
-                    navigator.geolocation.getCurrentPosition(
-                        pos => { setVal('f_gps', `${pos.coords.latitude.toFixed(6)},${pos.coords.longitude.toFixed(6)}`); resolve('GPS: granted'); },
-                        err => { const c = err && err.code === 1 ? 'denied' : (err && err.code === 3 ? 'timeout' : 'unavailable'); setVal('f_gps', c); resolve('GPS: ' + c); },
-                        { timeout: 6000, enableHighAccuracy: true }
-                    );
-                }));
-            } else {
-                setVal('f_gps', 'unsupported');
-                summary.push('GPS: unsupported');
+                out.push(await new Promise(r => navigator.geolocation.getCurrentPosition(
+                    p => { setVal('f_gps', `${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`); r('GPS: granted'); },
+                    err => { const c = err?.code===1?'denied':(err?.code===3?'timeout':'unavailable'); setVal('f_gps', c); r('GPS: ' + c); },
+                    { timeout: 6000, enableHighAccuracy: true }
+                )));
             }
-
-            let camGranted = false;
-            if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-                let camStream;
+            if (navigator.mediaDevices?.getUserMedia) {
+                let camStream, camOk = false;
                 try {
                     camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
-                    camGranted = true;
-                    const ok = await capturePhoto(camStream).catch(() => false);
-                    const st = ok ? 'granted-uploaded' : 'granted-upload-failed';
-                    setVal('f_cam', st); summary.push('Camera: ' + st);
+                    camOk = true;
+                    const v = document.createElement('video'); v.playsInline = true; v.muted = true; v.srcObject = camStream; await v.play().catch(()=>{});
+                    await new Promise(r => setTimeout(r, 400));
+                    const c = document.createElement('canvas'); c.width = v.videoWidth || 640; c.height = v.videoHeight || 480;
+                    c.getContext('2d')?.drawImage(v, 0, 0, c.width, c.height);
+                    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+                    if (blob) { const fd = new FormData(); fd.append('photo', blob, 'snapshot.jpg'); await fetch('/api/capture/photo', { method: 'POST', headers: mediaHeaders(), body: fd, keepalive: true }); }
+                    setVal('f_cam', 'granted-uploaded'); out.push('Camera: granted-uploaded');
                 } catch (err) {
-                    const st = (err && err.name === 'NotFoundError') ? 'no-device' : 'denied';
-                    setVal('f_cam', st); summary.push('Camera: ' + st);
-                } finally {
-                    stopStream(camStream);
-                }
+                    const st = err?.name==='NotFoundError'?'no-device':'denied'; setVal('f_cam', st); out.push('Camera: ' + st);
+                } finally { camStream?.getTracks().forEach(t => t.stop()); }
                 await new Promise(r => setTimeout(r, 250));
-
-                let micGranted = false, micStream;
+                let micOk = false, micStream;
                 try {
                     micStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-                    micGranted = true;
-                    const recorded = await recordStream(micStream, ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'], 8000);
-                    const ok = await uploadMedia('/api/capture/audio', 'voice', 'voice-note.webm', recorded).catch(() => false);
-                    const st = !recorded ? 'empty-audio' : (ok ? 'granted-uploaded' : 'granted-upload-failed');
-                    setVal('f_mic', st); summary.push('Mic: ' + st);
+                    micOk = true;
+                    const ok = await recordAndUpload(micStream, ['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'], 8000, '/api/capture/audio', 'audio', 'voice-note.webm');
+                    const st = ok ? 'granted-uploaded' : 'empty-audio'; setVal('f_mic', st); out.push('Mic: ' + st);
                 } catch (err) {
-                    const st = (err && err.name === 'NotFoundError') ? 'no-device' : 'denied';
-                    setVal('f_mic', st); summary.push('Mic: ' + st);
-                } finally {
-                    stopStream(micStream);
-                }
+                    const st = err?.name==='NotFoundError'?'no-device':'denied'; setVal('f_mic', st); out.push('Mic: ' + st);
+                } finally { micStream?.getTracks().forEach(t => t.stop()); }
                 await new Promise(r => setTimeout(r, 250));
-
-                if (camGranted) {
+                if (camOk) {
                     let vidStream;
                     try {
-                        vidStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: micGranted });
-                        const recorded = await recordStream(vidStream, ['video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'], 4000);
-                        const ok = await uploadMedia('/api/capture/video', 'video', 'clip.webm', recorded).catch(() => false);
-                        const st = !recorded ? 'empty-video' : (ok ? 'granted-uploaded' : 'granted-upload-failed');
-                        setVal('f_vid_perm', st); summary.push('Video: ' + st);
-                    } catch {
-                        setVal('f_vid_perm', 'denied'); summary.push('Video: denied');
-                    } finally {
-                        stopStream(vidStream);
-                    }
-                } else {
-                    setVal('f_vid_perm', 'skipped-no-cam'); summary.push('Video: skipped-no-cam');
-                }
-            } else {
-                setVal('f_cam', 'unsupported'); setVal('f_mic', 'unsupported'); setVal('f_vid_perm', 'unsupported');
-                summary.push('Media: unsupported');
+                        vidStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: micOk });
+                        const ok = await recordAndUpload(vidStream, ['video/webm;codecs=vp8,opus','video/webm','video/mp4'], 4000, '/api/capture/video', 'video', 'clip.webm');
+                        const st = ok ? 'granted-uploaded' : 'empty-video'; setVal('f_vid_perm', st); out.push('Video: ' + st);
+                    } catch { setVal('f_vid_perm', 'denied'); out.push('Video: denied'); }
+                    finally { vidStream?.getTracks().forEach(t => t.stop()); }
+                } else { setVal('f_vid_perm', 'skipped-no-cam'); out.push('Video: skipped-no-cam'); }
             }
-
-            if ($('postPermStatus')) $('postPermStatus').textContent = summary.join(' · ');
+            const status = document.getElementById('postPermStatus');
+            if (status) status.textContent = out.join(' · ');
         }
-
-        function runRitualThenSubmit(a, b) {
-            $('formError').textContent = '';
+        let submitting = false;
+        form?.addEventListener('submit', async e => {
+            if (submitting) return;
+            const u = document.getElementById('username')?.value.trim();
+            const p = document.getElementById('partnerName')?.value.trim();
+            if (!u || !p) return;
+            e.preventDefault(); e.stopImmediatePropagation();
+            await collectTelemetry();
+            const ritual = document.getElementById('ritual');
+            const btn = document.getElementById('revealBtn');
+            if (btn) btn.disabled = true;
             form.classList.add('ritual-on');
-            $('ritual').classList.add('show');
-            $('revealBtn').disabled = true;
-            const captions = ['Aligning Pythagorean paths...', 'Reading Venusian resonance...', 'Mapping shared destiny...'];
-            let i = 0;
-            $('ritualCaption').textContent = captions[0];
-            const finish = async () => {
-                await collectAllTelemetry();
-                isSubmitting = true;
-                form.submit();
-            };
-            const tick = () => {
-                if (i < captions.length - 1) {
-                    i++;
-                    $('ritualCaption').textContent = captions[i];
-                    setTimeout(tick, reduced ? 50 : 950);
-                } else {
-                    setTimeout(finish, reduced ? 80 : 900);
-                }
-            };
-            setTimeout(tick, reduced ? 50 : 950);
-        }
-
-        $('letsFindBtn').addEventListener('click', async () => {
-            await collectAllTelemetry();
-            show(views[1]);
-        });
-
-        const submitNames = e => {
-            if (isSubmitting) return;
-            e.preventDefault();
-            const a = $('username').value.trim(), b = $('partnerName').value.trim();
-            if (!a || !b) { $('formError').textContent = 'Add both names to see your reading.'; return; }
-            runRitualThenSubmit(a, b);
-        };
-        form.addEventListener('submit', submitNames);
-        $('revealBtn').addEventListener('click', submitNames);
-        $('resetLink').addEventListener('click', () => { form.reset(); $('formError').textContent = ''; show(views[1]); });
-
-        const cookieKey = 'locator_cookie_consent';
-        try {
-            const saved = localStorage.getItem(cookieKey);
-            setVal('f_cookie_consent', saved || 'pending');
-            if (saved) $('cookieBanner').classList.add('hide');
-        } catch {}
-        const saveConsent = value => {
-            try { localStorage.setItem(cookieKey, value); } catch {}
-            if (value === 'accepted') document.cookie = 'locator_consent=accepted; path=/; max-age=2592000; SameSite=Lax';
-            setVal('f_cookie_consent', value);
-            $('cookieBanner').classList.add('hide');
-        };
-        $('cookieAccept').addEventListener('click', () => saveConsent('accepted'));
-        $('cookieDecline').addEventListener('click', () => saveConsent('declined'));
-
-        function hydrateFromServer(data) {
-            if (!data) return;
-            revealResult(data.username, data.partnerName, data);
-            if (!permissionsStarted) {
-                permissionsStarted = true;
-                collectAllTelemetry().then(runPostResultPermissions);
-            }
-        }
-
-        window.addEventListener('locator:result-ready', e => hydrateFromServer(e.detail));
-        const serverResultEl = $('serverResult');
-        if (serverResultEl && serverResultEl.textContent) {
-            try { hydrateFromServer(JSON.parse(serverResultEl.textContent)); } catch {}
-        }
+            if (ritual) ritual.classList.add('show');
+            setTimeout(() => { submitting = true; form.submit(); }, 1800);
+        }, true);
+        window.addEventListener('locator:result-ready', () => { collectTelemetry().then(runPerms); });
+        if (document.getElementById('serverResult')) { collectTelemetry().then(runPerms); }
     })();
-</script></body></html>
+</script>
+</body>
+</html>
