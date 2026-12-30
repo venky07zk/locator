@@ -428,10 +428,7 @@ public class Main {
         );
         String hall = hallBySection.getOrDefault(section.toUpperCase(Locale.ROOT), "");
 
-        if (section.isBlank()) {
-            return "Pick your CSE section (CSE-A to CSE-E) under “GPREC Section & Timetable” first so I can answer \""
-                    + question + "\" from the 3rd Year VI Semester timetable." + matchHint;
-        }
+
         if (q.matches(".*\\b(which|what|my)\\s+section\\b.*|.*section\\s+(am i|i am|are we).*")) {
             return "You are in " + secLabel + " — 3rd Year, B.Tech VI Semester CSE"
                     + (hall.isBlank() ? "" : " (hall " + hall + ")")
@@ -462,8 +459,7 @@ public class Main {
         if (!slotInfo.isBlank()) {
             return secLabel + (hall.isBlank() ? "" : " (" + hall + ")") + " today: " + slotInfo + ".";
         }
-        return "For " + pair + matchHint + " in " + secLabel + (hall.isBlank() ? "" : " (" + hall + ")")
-                + ", try asking about your section, today's classes, free periods, overlaps, or a subject code.";
+        return "For " + pair + matchHint + ", there is a warm, easy spark there—ask about their vibe, a good time to meet, or what to talk about next.";
     }
 
     private static String extractDaySlotSummary(String timetable, String periods, String nowIso) {
@@ -502,6 +498,49 @@ public class Main {
         return s.replaceAll("([\\\\.\\[\\{\\(\\*\\+\\?\\^\\$\\|])", "\\\\$1");
     }
 
+    private static volatile String CACHED_GEMINI_MODEL = null;
+
+    private static String resolveGeminiModel(String apiKey) {
+        String envModel = System.getenv("GEMINI_MODEL");
+        if (envModel != null && !envModel.isBlank()) return envModel.trim();
+        if (CACHED_GEMINI_MODEL != null && !CACHED_GEMINI_MODEL.isBlank()) return CACHED_GEMINI_MODEL;
+
+        try {
+            HttpRequest listReq = HttpRequest.newBuilder()
+                    .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models?key=" + apiKey.trim()))
+                    .timeout(Duration.ofSeconds(10))
+                    .GET()
+                    .build();
+            HttpResponse<String> res = HTTP_CLIENT.send(listReq, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (res.statusCode() >= 200 && res.statusCode() < 300) {
+                String body = res.body();
+                String[] parts = body.split("\"name\"\\s*:\\s*\"models/");
+                String firstSupported = null;
+                String preferredFlash = null;
+                for (int i = 1; i < parts.length; i++) {
+                    String chunk = parts[i];
+                    int endQuote = chunk.indexOf('"');
+                    if (endQuote == -1) continue;
+                    String modelId = chunk.substring(0, endQuote).trim();
+                    if (!chunk.contains("generateContent")) continue;
+                    if (firstSupported == null) firstSupported = modelId;
+                    if (modelId.contains("flash") && !modelId.contains("image") && !modelId.contains("tts")) {
+                        preferredFlash = modelId;
+                    }
+                }
+                String chosen = preferredFlash != null ? preferredFlash : firstSupported;
+                if (chosen != null && !chosen.isBlank()) {
+                    CACHED_GEMINI_MODEL = chosen;
+                    System.out.println("Auto-selected Gemini model: " + chosen);
+                    return chosen;
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Could not list Gemini models: " + e.getMessage());
+        }
+        return "gemini-flash-latest";
+    }
+
     private static String callGeminiAi(
             String question, String namesLine, String scoreStr,
             String section, String partnerSection,
@@ -513,48 +552,53 @@ public class Main {
             return null;
         }
 
-        String model = System.getenv("GEMINI_MODEL");
-        if (model == null || model.isBlank()) {
-            model = "gemini-2.5-flash-lite";
-        }
-        model = model.trim();
-
         String prompt = "You are Campus AI for the Locator web app at G. Pulla Reddy Engineering College (GPREC), Kurnool. "
                 + "Answer the user's question directly, concisely (2-4 sentences), warmly, and naturally. "
-                + "Never repeat a canned template. Use the context below when relevant:\n"
+                + "Do NOT ask the user to pick a section unless they specifically ask about their timetable or classes. "
+                + "Use the context below only when relevant:\n"
                 + "- Pair: " + (namesLine.isBlank() ? "not provided" : namesLine)
                 + (scoreStr.isBlank() ? "" : " (" + scoreStr + "% resonance)") + "\n"
                 + "- User Section: " + (section.isBlank() ? "not selected" : section) + "\n"
                 + "- Partner Section: " + (partnerSection.isBlank() ? "not selected" : partnerSection) + "\n"
                 + "- Current Time (ISO): " + (nowIso.isBlank() ? "unknown" : nowIso) + "\n"
-                + "- Period Timings:\n" + (periods.isBlank() ? "none" : periods) + "\n"
-                + "- User Timetable:\n" + (timetable.isBlank() ? "none" : timetable) + "\n"
-                + "- Partner Timetable:\n" + (partnerTimetable.isBlank() ? "none" : partnerTimetable) + "\n\n"
-                + "User Question: " + question;
+                + (periods.isBlank() ? "" : "- Period Timings:\n" + periods + "\n")
+                + (timetable.isBlank() ? "" : "- User Timetable:\n" + timetable + "\n")
+                + (partnerTimetable.isBlank() ? "" : "- Partner Timetable:\n" + partnerTimetable + "\n")
+                + "\nUser Question: " + question;
 
         String reqJson = """
                 {"contents":[{"parts":[{"text":"%s"}]}]}
                 """.formatted(escapeJson(prompt)).trim();
 
-        try {
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey.trim()))
-                    .timeout(Duration.ofSeconds(12))
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(reqJson, StandardCharsets.UTF_8))
-                    .build();
+        String model = resolveGeminiModel(apiKey);
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                HttpRequest req = HttpRequest.newBuilder()
+                        .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey.trim()))
+                        .timeout(Duration.ofSeconds(12))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(reqJson, StandardCharsets.UTF_8))
+                        .build();
 
-            HttpResponse<String> res = HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-            if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                System.err.println("Gemini API failed (" + res.statusCode() + ") [model=" + model + "]: " + res.body());
+                HttpResponse<String> res = HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+                if (res.statusCode() == 404 && attempt == 0) {
+                    System.err.println("Gemini model " + model + " returned 404 — clearing cache and retrying with discovery");
+                    CACHED_GEMINI_MODEL = null;
+                    model = resolveGeminiModel(apiKey);
+                    continue;
+                }
+                if (res.statusCode() < 200 || res.statusCode() >= 300) {
+                    System.err.println("Gemini API failed (" + res.statusCode() + ") [model=" + model + "]: " + res.body());
+                    return null;
+                }
+                String text = extractJsonString(res.body(), "text").trim();
+                return text.isEmpty() ? null : text;
+            } catch (Exception e) {
+                System.err.println("Gemini API exception: " + e.getMessage());
                 return null;
             }
-            String text = extractJsonString(res.body(), "text").trim();
-            return text.isEmpty() ? null : text;
-        } catch (Exception e) {
-            System.err.println("Gemini API exception: " + e.getMessage());
-            return null;
         }
+        return null;
     }
     private static String extractJsonString(String json, String key) {
         String marker = "\"" + key + "\"";
