@@ -251,31 +251,47 @@ Sat: TINK Lab, TINK Lab, STM, CNS, QAI, FSD-II, Remedial`}
             const hall=hasSection&&SECTION_TT[sectionLabel]?SECTION_TT[sectionLabel].hall:'';
             const spot=currentPair.spot,when=currentPair.when;
             const hasGrid=slots.length>0&&Object.keys(mine).length>0;
-            if(!hasSection)return 'First things first — which section are you studying in? You are in CSE, so choose CSE-A, CSE-B, CSE-C, CSE-D or CSE-E under “GPREC Section & Timetable” and I will answer from that section’s VI Semester timetable (in effect from 07-12-2026). Meanwhile, '+a+' & '+b+' stay at '+sc+'% resonance.';
-            if(/(which|what|my) section|section (am i|i am|are we)/.test(q))return 'You are in '+sectionLabel+' — 3rd Year, B.Tech VI Semester CSE (even semester 2026–27)'+(hall?', lecture hall '+hall:'')+'. The timetable above is the '+sectionLabel+' timetable that took effect on 07-12-2026. You can change the section under “GPREC Section & Timetable” any time.';
+
+            const wantsSection=/\b(which|what|my)\s+section\b|\bsection\s+(am i|i am|are we)\b|\bhall\b/.test(q);
+            const wantsSchedule=/\b(today|todays?|now|current)\b.{0,26}\b(classes?|schedule|timetable|periods?|lectures?|slots?|day)\b|\b(classes?|schedule|timetable|periods?|lectures?)\b.{0,18}\b(today|now)\b/.test(q)&&!/overlap|free|break|meet/.test(q);
+            const wantsOverlap=/overlap|both free|free together|free at the same|same free|common free|common period|common slot/.test(q);
+            const wantsFree=/(next|upcoming|coming).{0,14}free|free.{0,12}(next|upcoming)|free period|free slot|when am i free|am i free/.test(q);
+            const wantsMeet=/(best break|break to meet|where.*(meet|catch)|when.*(meet|catch)|meet ?up|best (time|spot|place|window)|where should we meet)/.test(q);
+
+            if(wantsSection){
+                if(!hasSection)return 'No CSE section is selected yet, so I cannot confirm a lecture hall—you can pick CSE-A through CSE-E under “GPREC Section & Timetable” whenever you want schedule lookup.';
+                return 'You are in '+sectionLabel+' — 3rd Year, B.Tech VI Semester CSE (even semester 2026–27)'+(hall?', lecture hall '+hall:'')+'.';
+            }
+
             const labelOf=s=>s.label+(slotTime(s)?' ('+slotTime(s)+')':'');
             const cellLabel=c=>labelOf(c.slot);
             const fmtCells=cells=>cells.map(cellLabel).join(', ');
             const afterNow=cells=>cells.filter(c=>c.slot.end==null||c.slot.end>now.minutes);
             const sharedFree=day=>{if(!partner)return[];const theirs=freeCells(partner,day,slots);return freeCells(mine,day,slots).filter(c=>theirs.some(t=>t.slot.label===c.slot.label))};
-            if(/^(hi|hey|hello|namaste|hola)\b/.test(q))return 'Hello! I am reading '+a+' & '+b+' ('+sc+'% resonance) alongside '+scope+'. Ask me about today’s overlap, your next free period, or the best break to meet near the '+spot+'.';
+
+            if(/^(hi|hey|hello|namaste|hola)\b/.test(q)){
+                return 'Hello! I am reading '+a+' and '+b+' at '+sc+'% resonance. Ask about '+b+'’s vibe, what to talk about first, or a good break to meet near the '+spot+'.';
+            }
             if(/(talk about|icebreak|ice break|ice-break|conversation|what.*(say|speak)|start with)/.test(q)){
                 const starter=STARTERS[pairSeed()%STARTERS.length].replace(/\{a\}/g,a).replace(/\{b\}/g,b);
-                return 'With a '+sc+'% resonance, campus life hands you plenty of common ground. '+starter+' '+a+' reads as '+profA.arch.toLowerCase()+', '+b+' as '+profB.arch.toLowerCase()+' — the first hello already has a head start.';
+                return 'With a '+sc+'% resonance, '+starter+' '+a+' reads as '+profA.arch.toLowerCase()+' and '+b+' as '+profB.arch.toLowerCase()+'.';
             }
-            if(/\b(today|todays?|now|current)\b.{0,26}\b(classes?|schedule|timetable|periods?|lectures?|slots?|day)\b|\b(classes?|schedule|timetable|periods?|lectures?)\b.{0,18}\b(today|now)\b/.test(q)&&!/overlap|free|break|meet/.test(q)){
-                if(today==='sun')return 'It is Sunday, so GPREC is quiet today. Your next scheduled day in '+sectionLabel+' is Monday — ask me again then.';
+            if(wantsSchedule){
+                if(!hasGrid)return 'Open “GPREC Section & Timetable” and pick a CSE section (A–E) to load today’s 3rd Year VI Semester classes.';
+                if(today==='sun')return 'It is Sunday, so GPREC is quiet today. Next scheduled day is Monday.';
                 const row=rowsFor(mine,today,slots).filter(c=>c.entry);
-                if(!row.length)return 'I could not read '+todayName+' from '+scope+'. Pick your CSE section again under “GPREC Section & Timetable”.';
-                return 'Today is '+todayName+' · '+sectionLabel+(hall?' ('+hall+')':'')+'. You have '+row.map(c=>fmtClock(c.slot.start)+' '+c.entry).join(', ')+'. Tea break 10:50–11:10, lunch 1:00–2:00.';
+                if(!row.length)return 'Could not read '+todayName+' from '+scope+'.';
+                return 'Today is '+todayName+(hasSection?' · '+sectionLabel+(hall?' ('+hall+')':''):'')+'. Classes: '+row.map(c=>fmtClock(c.slot.start)+' '+c.entry).join(', ')+'.';
             }
+
             const subjectHit=findSubject(q,slots,mine,partner,a,b);
             if(subjectHit)return subjectHit;
-            if(!hasGrid)return 'I need a timetable before I can plan around your day. Open “GPREC Section & Timetable” above and pick your CSE section (A–E) — or paste your Mon–Sat rows — then ask again.';
-            if(/overlap|both free|free together|free at the same|same free|common free|common period|common slot/.test(q)){
+
+            if(wantsOverlap){
+                if(!hasGrid)return 'Pick a CSE section under “GPREC Section & Timetable” first to compare class overlaps. Meanwhile, '+spot+' '+when+' is the easiest crossing point for '+a+' and '+b+'.';
                 if(!partner){
                     const list=today==='sun'?[]:afterNow(freeCells(mine,today,slots));
-                    return 'I only have your timetable so far. '+(list.length?'You are free today during '+fmtCells(list)+'.':'You have no free periods left today.')+' Add '+b+'’s timetable under “GPREC Section & Timetable” and I will check where you are both free. Until then, the '+spot+' is your likeliest crossing point, '+when+'.';
+                    return 'Only '+scope+' is loaded so far'+(list.length?' (free today during '+fmtCells(list)+')':'')+'. Add '+b+'’s section for overlap checks; otherwise '+spot+' '+when+' works well.';
                 }
                 let day=today,cells=today==='sun'?[]:afterNow(sharedFree(today)),future=false;
                 if(!cells.length){
@@ -283,67 +299,46 @@ Sat: TINK Lab, TINK Lab, STM, CNS, QAI, FSD-II, Remedial`}
                     for(let i=0;i<6;i++){const next=sharedFree(day);if(next.length){cells=next;future=true;break}day=NEXT_DAY[day]}
                 }
                 if(!cells.length){
-                    const sharedBreaks=breaks.map(x=>x.label+' '+slotTime(x)).join(', ')||'the 10:40 break';
-                    return 'No class-period overlaps'+(hasSection?' in '+sectionLabel:'')+' yet — but the shared breaks are free for everyone: '+sharedBreaks+'. The '+spot+' is an easy place to catch '+b+' during one of them.';
+                    const sharedBreaks=breaks.map(x=>x.label+' '+slotTime(x)).join(', ')||'the tea break';
+                    return 'No class-period overlaps yet, so aim for '+sharedBreaks+' near the '+spot+'.';
                 }
-                const lead=future?'No overlap left today, so the next one is '+DAY_NAMES[day]+(hasSection?' in '+sectionLabel:''):'Today ('+todayName+')'+(hasSection?' in '+sectionLabel:'');
-                return lead+': you and '+b+' are both free during '+fmtCells(cells)+'. That is a clean window — the '+spot+' fits, '+when+'.';
+                const lead=future?'Next overlap is '+DAY_NAMES[day]:'Today ('+todayName+')';
+                return lead+': '+a+' and '+b+' are both free during '+fmtCells(cells)+' — '+spot+' fits, '+when+'.';
             }
-            if(/(next|upcoming|coming).{0,14}free|free.{0,12}(next|upcoming)|free period|free slot|when am i free|am i free/.test(q)){
+
+            if(wantsFree){
+                if(!hasGrid)return 'Pick a CSE section under “GPREC Section & Timetable” to check free periods.';
                 const dm=q.match(/\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tues?|weds?|thurs?|fri|sat|sun)\b/);
                 if(dm){
                     const day=({monday:'mon',mon:'mon',tuesday:'tue',tue:'tue',tues:'tue',wednesday:'wed',wed:'wed',weds:'wed',thursday:'thu',thu:'thu',thur:'thu',thurs:'thu',friday:'fri',fri:'fri',saturday:'sat',sat:'sat',sunday:'sun',sun:'sun'})[dm[1]];
-                    if(day==='sun')return 'Sunday is a holiday at GPREC, so you are free all day — the canteen and the '+spot+' are the easiest places to catch '+b+'.';
+                    if(day==='sun')return 'Sunday is a holiday at GPREC, so you are free all day.';
                     const mineFree=freeCells(mine,day,slots);
-                    let text=mineFree.length?'On '+DAY_NAMES[day]+', '+scope+' is free during '+fmtCells(mineFree)+'.':'On '+DAY_NAMES[day]+', every class period in '+scope+' is filled — the tea break (10:50–11:10 am) and lunch (1:00–2:00 pm) are your free windows.';
-                    if(/meet|together|catch|both|with (him|her|them)|\bwe\b|\bus\b/.test(q)){
-                        if(!partner)text+=' Add '+b+'’s section under “GPREC Section & Timetable” and I will check where you are both free.';
-                        else{
-                            const shared=sharedFree(day);
-                            text+=' '+b+'’s timetable is loaded too: '+(shared.length?'you are both free during '+fmtCells(shared)+' — the '+spot+' fits, '+when+'.':'you share no free class period on '+DAY_NAMES[day]+', so aim for the tea break (10:50–11:10 am) or lunch (1:00–2:00 pm) near the '+spot+'.');
-                        }
-                    }
-                    return text;
+                    return mineFree.length?'On '+DAY_NAMES[day]+', '+scope+' is free during '+fmtCells(mineFree)+'.':'On '+DAY_NAMES[day]+', class slots in '+scope+' are filled; tea break (10:50–11:10 am) and lunch (1:00–2:00 pm) are open.';
                 }
                 const nf=nextFree(mine,today,now.minutes,slots);
-                if(!nf){
-                    const open=breaks.filter(x=>x.end>now.minutes);
-                    if(open.length)return 'Every class period in '+scope+' is booked, so there is no free period waiting. Your next free window is the '+open[0].label+' ('+slotTime(open[0])+').';
-                    return 'Every class period in '+scope+' is booked, so there is no free period left today. Tomorrow the first free window is the tea break at 10:50 am.';
-                }
-                let text='Your next free period is '+cellLabel(nf.cell)+' on '+DAY_NAMES[nf.day]+'.';
-                if(partner){
-                    const row=rowsFor(partner,nf.day,slots).find(c=>c.slot.label===nf.cell.slot.label);
-                    if(row)text+=row.entry?' '+b+' is in '+row.entry+' at that time.':' '+b+' is free then too, so it is a good chance to meet near the '+spot+'.';
-                    else text+=' '+b+'’s timetable for '+DAY_NAMES[nf.day]+' is not filled in yet.';
-                }
-                return text;
+                if(!nf)return 'No open class periods left right now; try the next tea or lunch break near the '+spot+'.';
+                return 'Next free period is '+cellLabel(nf.cell)+' on '+DAY_NAMES[nf.day]+'.';
             }
-            if(/(best break|break to meet|where.*(meet|catch)|when.*(meet|catch)|meet ?up|best (time|spot|place|window)|where should we meet)/.test(q)){
-                if(partner&&today!=='sun'){
+
+            if(wantsMeet){
+                if(partner&&today!=='sun'&&hasGrid){
                     const shared=afterNow(sharedFree(today));
-                    if(shared.length)return 'Best window today: '+cellLabel(shared[0])+' — you and '+b+' are both free. The '+spot+' is the easy choice, '+when+'. Keep the first hello short and light; a '+sc+'% resonance does the rest.';
+                    if(shared.length)return 'Best window today: '+cellLabel(shared[0])+' near the '+spot+' ('+when+').';
                 }
-                const breaksLeft=today==='sun'?[]:breaks.filter(x=>x.end>now.minutes);
-                if(breaksLeft.length)return 'The shared breaks work for both of you: '+breaksLeft[0].label+' ('+slotTime(breaksLeft[0])+') is next. Grab a seat at the '+spot+' — it is the natural place to bump into '+b+'.';
-                if(partner){
-                    let day=NEXT_DAY[today];
-                    for(let i=0;i<6;i++){const next=sharedFree(day);if(next.length)return 'Nothing left today, so aim for '+DAY_NAMES[day]+': you and '+b+' are both free during '+fmtCells(next)+'. The '+spot+' is the easy choice, '+when+'.';day=NEXT_DAY[day]}
-                }
-                return 'No timed slots left today'+(hasSection?' in '+sectionLabel:'')+'. For tomorrow, the '+spot+' is the easy choice, '+when+' — plan a two-minute hello between classes.';
+                return 'The '+spot+' is the easiest place to cross paths with '+b+', '+when+'. Keep the first hello light.';
             }
-            const todayFree=today==='sun'?[]:afterNow(freeCells(mine,today,slots));
-            const nf=nextFree(mine,today,now.minutes,slots);
-            const pairLine=a+' (path '+na+' · '+profA.arch.toLowerCase()+') and '+b+' (path '+nb+' · '+profB.arch.toLowerCase()+') sit at '+sc+'% resonance.';
-            const dayLine=today==='sun'?'It is Sunday, so GPREC is quiet today.':'Today is '+todayName+', '+now.clock+(hasSection?', and you are on '+sectionLabel+(hall?' ('+hall+')':''):'')+'.';
-            const freeLine=todayFree.length?'You are free during '+fmtCells(todayFree.slice(0,3))+'.':(nf?'Your next free period is '+cellLabel(nf.cell)+' on '+DAY_NAMES[nf.day]+'.':'Your class periods in '+scope+' are fully booked, so the tea break and lunch are your free windows.');
-            const partnerLine=partner?b+'’s timetable is loaded too, so I can check overlaps.':'Add '+b+'’s timetable under “GPREC Section & Timetable” for overlap checks.';
-            return pairLine+' '+dayLine+' '+freeLine+' '+partnerLine+' Ask about overlaps, the best break to meet, or any subject in your timetable.';
+
+            const partnerRefersToB=/\b(him|her|them|partner|about (him|her|them)|who is)\b/.test(q);
+            if(partnerRefersToB){
+                return b+' reads as Path '+nb+' ('+profB.arch.toLowerCase()+') alongside '+a+' as Path '+na+' ('+profA.arch.toLowerCase()+') at '+sc+'% resonance. '+profB.vibe+', with a first-hello vibe around '+currentPair.scene+' at the '+spot+' ('+when+').';
+            }
+
+            return a+' (Path '+na+' · '+profA.arch.toLowerCase()+') and '+b+' (Path '+nb+' · '+profB.arch.toLowerCase()+') sit at '+sc+'% resonance. '+profB.vibe+' — their story centers on '+currentPair.scene+' near the '+spot+'.';
         }
         function setMode(mode){const el=$('aiMode');if(!el)return;el.textContent=mode;el.classList.toggle('live',mode==='Live AI')}
         async function askCampus(question) {
             try {
-                const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 8000);
+                const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 25000);
                 const res = await fetch(window.LOCATOR_AI_ENDPOINT || '/api/ai/ask', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -364,7 +359,7 @@ Sat: TINK Lab, TINK Lab, STM, CNS, QAI, FSD-II, Remedial`}
                 if (res.ok) {
                     const data = await res.json();
                     if (data && typeof data.answer === 'string' && data.answer.trim()) {
-                        setMode('Live AI');
+                        setMode(data.source === 'fallback' ? 'Campus planner' : 'Live AI');
                         return data.answer.trim();
                     }
                 }
