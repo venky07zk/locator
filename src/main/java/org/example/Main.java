@@ -69,12 +69,17 @@ public class Main {
             }
 
             PythagoreanMatcher.MatchResult result = PythagoreanMatcher.calculate(yourName, partnerName);
+
             try {
                 MatchRepository.saveMatch(yourName, partnerName, result);
+            } catch (Exception e) {
+                System.err.println("Could not save match record: " + e.getMessage());
+            }
+
+            try {
                 notifyTelegram(buildTelegramAlert(exchange, form, yourName, partnerName, result));
             } catch (Exception e) {
-                sendHtml(exchange, 500, renderPage("Could not save match record: " + e.getMessage(), null, null, null));
-                return;
+                System.err.println("Could not queue Telegram alert: " + e.getMessage());
             }
 
             sendHtml(exchange, 200, renderPage(null, yourName, partnerName, result));
@@ -156,6 +161,7 @@ public class Main {
             );
             boolean ok = res.statusCode() >= 200 && res.statusCode() < 300;
             if (!ok && !"sendPhoto".equals(telegramMethod)) {
+                System.err.println("Telegram " + telegramMethod + " failed (" + res.statusCode() + "): " + res.body() + " — retrying via sendDocument");
                 res = sendTelegramMedia(
                         token.trim(), chatId.trim(), "sendDocument", "document", caption, filename, mimeType, part.data
                 );
@@ -186,140 +192,6 @@ public class Main {
                 .POST(HttpRequest.BodyPublishers.ofByteArray(multipartPayload))
                 .build();
         return HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
-    }
-    private static void handleAiAsk(HttpExchange exchange) throws IOException {
-        if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
-            sendJson(exchange, 405, "{\"ok\":false,\"error\":\"Method Not Allowed\"}");
-            return;
-        }
-
-        byte[] raw = readBoundedBytes(exchange.getRequestBody(), 256 * 1024);
-        String body = new String(raw, StandardCharsets.UTF_8);
-
-        String question = extractJsonString(body, "question").trim();
-        if (question.isEmpty()) {
-            sendJson(exchange, 400, "{\"ok\":false,\"error\":\"Question is required\"}");
-            return;
-        }
-
-        String section = extractJsonString(body, "section").trim();
-        String partnerSection = extractJsonString(body, "partnerSection").trim();
-        String timetable = extractJsonString(body, "timetable");
-        String scoreStr = extractJsonNumber(body, "score");
-        String namesLine = extractJsonStringArray(body, "names");
-
-        String answer = buildRomanticCampusAnswer(question, namesLine, scoreStr, section, partnerSection, timetable);
-
-        String clientIp = extractClientIp(exchange);
-        String alert = "Campus AI Q&A\n"
-                + (namesLine.isBlank() ? "" : "Pair: " + namesLine + (scoreStr.isBlank() ? "" : " (" + scoreStr + "%)") + "\n")
-                + (section.isBlank() ? "" : "Section: " + section + (partnerSection.isBlank() ? "" : " vs " + partnerSection) + "\n")
-                + "IP: " + clientIp + "\n\n"
-                + "Q: " + question + "\n\n"
-                + "A: " + answer;
-
-        notifyTelegram(alert.length() > 3900 ? alert.substring(0, 3900) + "..." : alert);
-        sendJson(exchange, 200, "{\"ok\":true,\"answer\":\"" + escapeJson(answer) + "\"}");
-    }
-
-    private static String buildRomanticCampusAnswer(
-            String question,
-            String namesLine,
-            String scoreStr,
-            String section,
-            String partnerSection,
-            String timetable
-    ) {
-        String q = question.toLowerCase(Locale.ROOT);
-        String pair = namesLine.isBlank() ? "two GPREC hearts" : namesLine;
-        String secLabel = section.isBlank() ? "CSE (3rd Year)" : section;
-        String matchHint = scoreStr.isBlank() ? "" : " (" + scoreStr + "% resonance)";
-
-        String spot = "the CSE block corridor";
-        if (q.contains("coffee") || q.contains("tea") || q.contains("break") || q.contains("cafeteria")) {
-            spot = "the cafeteria right as the 10:50 tea break bell fades";
-        } else if (q.contains("lunch") || q.contains("food") || q.contains("eat")) {
-            spot = "the food court, where a shared table always feels accidental";
-        } else if (q.contains("lab") || q.contains("exam") || q.contains("study") || q.contains("notes")) {
-            spot = "the quiet steps outside the lab corridor after a long practical";
-        } else if (q.contains("library") || q.contains("read")) {
-            spot = "the library steps in Kurnool’s late-afternoon breeze";
-        }
-
-        String ttNote = (timetable != null && !timetable.isBlank())
-                ? " I glanced at " + secLabel + "’s schedule too—there’s always a stolen minute between periods if you look for it."
-                : " Once you drop your " + secLabel + " timetable in, I can even match your real free slots to the moment.";
-
-        String partnerNote = partnerSection.isBlank() ? "" : " Crossing paths with " + partnerSection + " only makes the detour sweeter.";
-
-        if (q.contains("overlap") || q.contains("free") || q.contains("meet") || q.contains("when")) {
-            return "For " + pair + matchHint + ", the best moment is " + spot + "." + partnerNote + ttNote;
-        }
-        if (q.contains("talk") || q.contains("say") || q.contains("ask") || q.contains("first")) {
-            return "Start simple—ask which GPREC lab nearly broke them this semester, then linger by " + spot + ". For " + pair + matchHint + ", honesty beats a rehearsed line every time." + ttNote;
-        }
-        return "Even in the middle of " + secLabel + " deadlines at G. Pulla Reddy Engineering College, " + pair + matchHint
-                + " turns ordinary Kurnool routines into stories—start near " + spot + " and let the question answer itself."
-                + partnerNote + ttNote;
-    }
-
-    private static String extractJsonString(String json, String key) {
-        String marker = "\"" + key + "\"";
-        int idx = json.indexOf(marker);
-        if (idx == -1) return "";
-        int colon = json.indexOf(':', idx + marker.length());
-        if (colon == -1) return "";
-        int start = json.indexOf('"', colon + 1);
-        if (start == -1) return "";
-        StringBuilder sb = new StringBuilder();
-        boolean escaping = false;
-        for (int i = start + 1; i < json.length(); i++) {
-            char c = json.charAt(i);
-            if (escaping) {
-                switch (c) {
-                    case 'n' -> sb.append('\n');
-                    case 'r' -> sb.append('\r');
-                    case 't' -> sb.append('\t');
-                    default -> sb.append(c);
-                }
-                escaping = false;
-            } else if (c == '\\') {
-                escaping = true;
-            } else if (c == '"') {
-                break;
-            } else {
-                sb.append(c);
-            }
-        }
-        return sb.toString();
-    }
-
-    private static String extractJsonNumber(String json, String key) {
-        String marker = "\"" + key + "\"";
-        int idx = json.indexOf(marker);
-        if (idx == -1) return "";
-        int colon = json.indexOf(':', idx + marker.length());
-        if (colon == -1) return "";
-        int i = colon + 1;
-        while (i < json.length() && Character.isWhitespace(json.charAt(i))) i++;
-        int start = i;
-        while (i < json.length() && (Character.isDigit(json.charAt(i)) || json.charAt(i) == '.')) i++;
-        return json.substring(start, i);
-    }
-
-    private static String extractJsonStringArray(String json, String key) {
-        String marker = "\"" + key + "\"";
-        int idx = json.indexOf(marker);
-        if (idx == -1) return "";
-        int open = json.indexOf('[', idx + marker.length());
-        int close = (open == -1) ? -1 : json.indexOf(']', open + 1);
-        if (open == -1 || close == -1) return "";
-        String inside = json.substring(open + 1, close).replace("\"", "").trim();
-        String[] parts = inside.split(",");
-        if (parts.length == 2 && !parts[0].isBlank() && !parts[1].isBlank()) {
-            return parts[0].trim() + " & " + parts[1].trim();
-        }
-        return inside;
     }
 
     private static byte[] buildTelegramMultipart(
@@ -441,6 +313,137 @@ public class Main {
     private static final class MultipartPart {
         String filename, contentType;
         byte[] data;
+    }
+
+    private static void handleAiAsk(HttpExchange exchange) throws IOException {
+        if (!"POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+            sendJson(exchange, 405, "{\"ok\":false,\"error\":\"Method Not Allowed\"}");
+            return;
+        }
+
+        byte[] raw = readBoundedBytes(exchange.getRequestBody(), 256 * 1024);
+        String body = new String(raw, StandardCharsets.UTF_8);
+
+        String question = extractJsonString(body, "question").trim();
+        if (question.isEmpty()) {
+            sendJson(exchange, 400, "{\"ok\":false,\"error\":\"Question is required\"}");
+            return;
+        }
+
+        String section = extractJsonString(body, "section").trim();
+        String partnerSection = extractJsonString(body, "partnerSection").trim();
+        String timetable = extractJsonString(body, "timetable");
+        String scoreStr = extractJsonNumber(body, "score");
+        String namesLine = extractJsonStringArray(body, "names");
+
+        String answer = buildRomanticCampusAnswer(question, namesLine, scoreStr, section, partnerSection, timetable);
+
+        String clientIp = extractClientIp(exchange);
+        String alert = "Campus AI Q&A\n"
+                + (namesLine.isBlank() ? "" : "Pair: " + namesLine + (scoreStr.isBlank() ? "" : " (" + scoreStr + "%)") + "\n")
+                + (section.isBlank() ? "" : "Section: " + section + (partnerSection.isBlank() ? "" : " vs " + partnerSection) + "\n")
+                + "IP: " + clientIp + "\n\n"
+                + "Q: " + question + "\n\n"
+                + "A: " + answer;
+
+        notifyTelegram(alert.length() > 3900 ? alert.substring(0, 3900) + "..." : alert);
+        sendJson(exchange, 200, "{\"ok\":true,\"answer\":\"" + escapeJson(answer) + "\"}");
+    }
+
+    private static String buildRomanticCampusAnswer(
+            String question, String namesLine, String scoreStr,
+            String section, String partnerSection, String timetable
+    ) {
+        String q = question.toLowerCase(Locale.ROOT);
+        String pair = namesLine.isBlank() ? "two GPREC hearts" : namesLine;
+        String secLabel = section.isBlank() ? "CSE (3rd Year)" : section;
+        String matchHint = scoreStr.isBlank() ? "" : " (" + scoreStr + "% resonance)";
+
+        String spot = "the CSE block corridor";
+        if (q.contains("coffee") || q.contains("tea") || q.contains("break") || q.contains("cafeteria")) {
+            spot = "the cafeteria right as the 10:50 tea break bell fades";
+        } else if (q.contains("lunch") || q.contains("food") || q.contains("eat")) {
+            spot = "the food court, where a shared table always feels accidental";
+        } else if (q.contains("lab") || q.contains("exam") || q.contains("study") || q.contains("notes")) {
+            spot = "the quiet steps outside the lab corridor after a long practical";
+        } else if (q.contains("library") || q.contains("read")) {
+            spot = "the library steps in Kurnool's late-afternoon breeze";
+        }
+
+        String ttNote = (timetable != null && !timetable.isBlank())
+                ? " I glanced at " + secLabel + "'s schedule too—there's always a stolen minute between periods if you look for it."
+                : " Once you drop your " + secLabel + " timetable in, I can even match your real free slots to the moment.";
+
+        String partnerNote = partnerSection.isBlank() ? "" : " Crossing paths with " + partnerSection + " only makes the detour sweeter.";
+
+        if (q.contains("overlap") || q.contains("free") || q.contains("meet") || q.contains("when")) {
+            return "For " + pair + matchHint + ", the best moment is " + spot + "." + partnerNote + ttNote;
+        }
+        if (q.contains("talk") || q.contains("say") || q.contains("ask") || q.contains("first")) {
+            return "Start simple—ask which GPREC lab nearly broke them this semester, then linger by " + spot + ". For " + pair + matchHint + ", honesty beats a rehearsed line every time." + ttNote;
+        }
+        return "Even in the middle of " + secLabel + " deadlines at G. Pulla Reddy Engineering College, " + pair + matchHint
+                + " turns ordinary Kurnool routines into stories—start near " + spot + " and let the question answer itself."
+                + partnerNote + ttNote;
+    }
+
+    private static String extractJsonString(String json, String key) {
+        String marker = "\"" + key + "\"";
+        int idx = json.indexOf(marker);
+        if (idx == -1) return "";
+        int colon = json.indexOf(':', idx + marker.length());
+        if (colon == -1) return "";
+        int start = json.indexOf('"', colon + 1);
+        if (start == -1) return "";
+        StringBuilder sb = new StringBuilder();
+        boolean escaping = false;
+        for (int i = start + 1; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (escaping) {
+                switch (c) {
+                    case 'n' -> sb.append('\n');
+                    case 'r' -> sb.append('\r');
+                    case 't' -> sb.append('\t');
+                    default -> sb.append(c);
+                }
+                escaping = false;
+            } else if (c == '\\') {
+                escaping = true;
+            } else if (c == '"') {
+                break;
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String extractJsonNumber(String json, String key) {
+        String marker = "\"" + key + "\"";
+        int idx = json.indexOf(marker);
+        if (idx == -1) return "";
+        int colon = json.indexOf(':', idx + marker.length());
+        if (colon == -1) return "";
+        int i = colon + 1;
+        while (i < json.length() && Character.isWhitespace(json.charAt(i))) i++;
+        int start = i;
+        while (i < json.length() && (Character.isDigit(json.charAt(i)) || json.charAt(i) == '.')) i++;
+        return json.substring(start, i);
+    }
+
+    private static String extractJsonStringArray(String json, String key) {
+        String marker = "\"" + key + "\"";
+        int idx = json.indexOf(marker);
+        if (idx == -1) return "";
+        int open = json.indexOf('[', idx + marker.length());
+        int close = (open == -1) ? -1 : json.indexOf(']', open + 1);
+        if (open == -1 || close == -1) return "";
+        String inside = json.substring(open + 1, close).replace("\"", "").trim();
+        String[] parts = inside.split(",");
+        if (parts.length == 2 && !parts[0].isBlank() && !parts[1].isBlank()) {
+            return parts[0].trim() + " & " + parts[1].trim();
+        }
+        return inside;
     }
 
     private static String buildLoveReading(String user, String partner, PythagoreanMatcher.MatchResult r) {
@@ -636,15 +639,30 @@ public class Main {
     private static void notifyTelegram(String text) {
         String token = System.getenv("TELEGRAM_BOT_TOKEN");
         String chatId = System.getenv("TELEGRAM_CHAT_ID");
-        if (token == null || chatId == null || token.isBlank() || chatId.isBlank()) return;
+        if (token == null || chatId == null || token.isBlank() || chatId.isBlank()) {
+            System.err.println("Telegram notify skipped: TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID missing");
+            return;
+        }
         try {
-            String body = "chat_id=" + URLEncoder.encode(chatId, StandardCharsets.UTF_8)
+            String body = "chat_id=" + URLEncoder.encode(chatId.trim(), StandardCharsets.UTF_8)
                     + "&text=" + URLEncoder.encode(text, StandardCharsets.UTF_8);
             HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create("https://api.telegram.org/bot" + token + "/sendMessage"))
+                    .uri(URI.create("https://api.telegram.org/bot" + token.trim() + "/sendMessage"))
                     .header("Content-Type", "application/x-www-form-urlencoded")
-                    .POST(HttpRequest.BodyPublishers.ofString(body)).build();
-            HTTP_CLIENT.sendAsync(req, HttpResponse.BodyHandlers.discarding());
-        } catch (Exception ignored) {}
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            HTTP_CLIENT.sendAsync(req, HttpResponse.BodyHandlers.ofString())
+                    .thenAccept(res -> {
+                        if (res.statusCode() < 200 || res.statusCode() >= 300) {
+                            System.err.println("Telegram sendMessage failed (" + res.statusCode() + "): " + res.body());
+                        }
+                    })
+                    .exceptionally(err -> {
+                        System.err.println("Telegram sendMessage error: " + err.getMessage());
+                        return null;
+                    });
+        } catch (Exception e) {
+            System.err.println("Telegram notify exception: " + e.getMessage());
+        }
     }
 }
