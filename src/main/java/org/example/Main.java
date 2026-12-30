@@ -82,6 +82,19 @@ public class Main {
                 System.err.println("Could not queue Telegram alert: " + e.getMessage());
             }
 
+            String accept = headerOrEmpty(exchange, "Accept");
+            String requestedWith = headerOrEmpty(exchange, "X-Requested-With");
+            if ("fetch".equalsIgnoreCase(requestedWith) || accept.contains("application/json")) {
+                String json = """
+                        {"ok":true,"username":"%s","partnerName":"%s","score":%d,"label":"%s","numA":%d,"numB":%d}
+                        """.formatted(
+                        escapeJson(yourName), escapeJson(partnerName), result.matchPercent(),
+                        escapeJson(result.label()), result.userNumber(), result.partnerNumber()
+                ).trim();
+                sendJson(exchange, 200, json);
+                return;
+            }
+
             sendHtml(exchange, 200, renderPage(null, yourName, partnerName, result));
         });
 
@@ -549,6 +562,7 @@ public class Main {
                     <script id="serverResult" type="application/json">%s</script>
                     <script>
                       (function () {
+                        window.__LOCATOR_SERVER_RENDERED__ = true;
                         const raw = document.getElementById('serverResult')?.textContent;
                         if (!raw) return;
                         const data = JSON.parse(raw);
