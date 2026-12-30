@@ -498,13 +498,18 @@ public class Main {
         return s.replaceAll("([\\\\.\\[\\{\\(\\*\\+\\?\\^\\$\\|])", "\\\\$1");
     }
 
-    private static volatile String CACHED_GEMINI_MODEL = null;
+    private static volatile java.util.List<String> CACHED_GEMINI_MODELS = java.util.List.of();
 
-    private static String resolveGeminiModel(String apiKey) {
+    private static java.util.List<String> resolveGeminiModels(String apiKey) {
         String envModel = System.getenv("GEMINI_MODEL");
-        if (envModel != null && !envModel.isBlank()) return envModel.trim();
-        if (CACHED_GEMINI_MODEL != null && !CACHED_GEMINI_MODEL.isBlank()) return CACHED_GEMINI_MODEL;
+        if (envModel != null && !envModel.isBlank()) {
+            return java.util.List.of(envModel.trim());
+        }
+        if (!CACHED_GEMINI_MODELS.isEmpty()) {
+            return CACHED_GEMINI_MODELS;
+        }
 
+        java.util.List<String> candidates = new java.util.ArrayList<>();
         try {
             HttpRequest listReq = HttpRequest.newBuilder()
                     .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models?key=" + apiKey.trim()))
@@ -514,44 +519,48 @@ public class Main {
             HttpResponse<String> res = HTTP_CLIENT.send(listReq, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (res.statusCode() >= 200 && res.statusCode() < 300) {
                 String[] parts = res.body().split("\"name\"\\s*:\\s*\"models/");
-                String firstSupported = null;
-                String bestFlash = null;
-                int bestScore = -1;
-
                 for (int i = 1; i < parts.length; i++) {
                     String chunk = parts[i];
                     int endQuote = chunk.indexOf('"');
                     if (endQuote == -1) continue;
                     String modelId = chunk.substring(0, endQuote).trim();
                     if (!chunk.contains("generateContent")) continue;
-                    if (firstSupported == null) firstSupported = modelId;
 
                     String lower = modelId.toLowerCase(Locale.ROOT);
+                    // Skip non-text, audio, image, embedding, and overloaded alias
                     if (lower.contains("image") || lower.contains("tts") || lower.contains("audio")
-                            || lower.contains("embedding") || lower.contains("veo") || lower.contains("imagen")) {
+                            || lower.contains("embedding") || lower.contains("veo") || lower.contains("imagen")
+                            || lower.equals("gemini-flash-latest")) {
                         continue;
                     }
-                    int score = 0;
-                    if (lower.contains("flash")) score += 50;
-                    if (!lower.contains("preview") && !lower.contains("exp")) score += 30;
-                    if (lower.contains("latest")) score += 10;
-                    if (score > bestScore) {
-                        bestScore = score;
-                        bestFlash = modelId;
-                    }
+                    candidates.add(modelId);
                 }
-                String chosen = (bestFlash != null && bestScore >= 50) ? bestFlash : firstSupported;
-                if (chosen != null && !chosen.isBlank()) {
-                    CACHED_GEMINI_MODEL = chosen;
-                    System.out.println("Auto-selected Gemini model: " + chosen);
-                    return chosen;
-                }
+                // Prefer lighter/flash-lite and non-preview models first
+                candidates.sort((a, b) -> Integer.compare(modelScore(b), modelScore(a)));
             }
         } catch (Exception e) {
             System.err.println("Could not list Gemini models: " + e.getMessage());
         }
-        return "gemini-flash-latest";
+
+        if (candidates.isEmpty()) {
+            candidates = java.util.List.of("gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-flash-latest");
+        } else {
+            CACHED_GEMINI_MODELS = java.util.List.copyOf(candidates);
+            System.out.println("Auto-discovered Gemini fallback chain: " + CACHED_GEMINI_MODELS);
+        }
+        return candidates;
     }
+
+    private static int modelScore(String modelId) {
+        String lower = modelId.toLowerCase(Locale.ROOT);
+        int score = 0;
+        if (lower.contains("flash-lite")) score += 80;
+        else if (lower.contains("flash")) score += 60;
+        else if (lower.contains("pro")) score += 30;
+        if (!lower.contains("preview") && !lower.contains("exp")) score += 20;
+        return score;
+    }
+
     private static String callGeminiAi(
             String question, String namesLine, String scoreStr,
             String section, String partnerSection,
@@ -581,8 +590,11 @@ public class Main {
                 {"contents":[{"parts":[{"text":"%s"}]}]}
                 """.formatted(escapeJson(prompt)).trim();
 
-        String model = resolveGeminiModel(apiKey);
-        for (int attempt = 0; attempt < 2; attempt++) {
+        java.util.List<String> models = resolveGeminiModels(apiKey);
+        int maxAttempts = Math.min(models.size(), 5);
+
+        for (int i = 0; i < maxAttempts; i++) {
+            String model = models.get(i);
             try {
                 HttpRequest req = HttpRequest.newBuilder()
                         .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey.trim()))
@@ -592,21 +604,21 @@ public class Main {
                         .build();
 
                 HttpResponse<String> res = HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
-                if (res.statusCode() == 404 && attempt == 0) {
-                    System.err.println("Gemini model " + model + " returned 404 — clearing cache and retrying with discovery");
-                    CACHED_GEMINI_MODEL = null;
-                    model = resolveGeminiModel(apiKey);
-                    continue;
+                int code = res.statusCode();
+                if (code >= 200 && code < 300) {
+                    String text = extractJsonString(res.body(), "text").trim();
+                    if (!text.isEmpty()) {
+                        System.out.println("Gemini answered using model: " + model);
+                        return text;
+                    }
                 }
-                if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                    System.err.println("Gemini API failed (" + res.statusCode() + ") [model=" + model + "]: " + res.body());
+                System.err.println("Gemini API failed (" + code + ") [model=" + model + "] — trying next model");
+                // Try the next model on 404 (deprecated), 429 (rate limit), or 503 (high demand)
+                if (code != 404 && code != 429 && code != 503) {
                     return null;
                 }
-                String text = extractJsonString(res.body(), "text").trim();
-                return text.isEmpty() ? null : text;
             } catch (Exception e) {
-                System.err.println("Gemini API exception: " + e.getMessage());
-                return null;
+                System.err.println("Gemini API exception [model=" + model + "]: " + e.getMessage());
             }
         }
         return null;
