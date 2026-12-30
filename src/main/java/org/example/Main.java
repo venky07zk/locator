@@ -3,6 +3,7 @@ package org.example;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
+import java.time.DayOfWeek;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,6 +17,8 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -365,11 +368,13 @@ public class Main {
         String scoreStr = extractJsonNumber(body, "score");
         String namesLine = extractJsonStringArray(body, "names");
 
+        String source = "gemini";
         String answer = callGeminiAi(
                 question, namesLine, scoreStr, section, partnerSection,
                 periods, timetable, partnerTimetable, nowIso
         );
         if (answer == null || answer.isBlank()) {
+            source = "fallback";
             answer = buildRomanticCampusAnswer(
                     question, namesLine, scoreStr, section, partnerSection,
                     periods, timetable, partnerTimetable, nowIso
@@ -377,7 +382,7 @@ public class Main {
         }
 
         String clientIp = extractClientIp(exchange);
-        String alert = "Campus AI Q&A\n"
+        String alert = "Campus AI Q&A (" + source + ")\n"
                 + (namesLine.isBlank() ? "" : "Pair: " + namesLine + (scoreStr.isBlank() ? "" : " (" + scoreStr + "%)") + "\n")
                 + (section.isBlank() ? "" : "Section: " + section + (partnerSection.isBlank() ? "" : " vs " + partnerSection) + "\n")
                 + "IP: " + clientIp + "\n\n"
@@ -385,7 +390,116 @@ public class Main {
                 + "A: " + answer;
 
         notifyTelegram(alert.length() > 3900 ? alert.substring(0, 3900) + "..." : alert);
-        sendJson(exchange, 200, "{\"ok\":true,\"answer\":\"" + escapeJson(answer) + "\"}");
+        sendJson(
+                exchange,
+                200,
+                "{\"ok\":true,\"source\":\"" + source + "\",\"answer\":\"" + escapeJson(answer) + "\"}"
+        );
+    }
+
+    private static String buildRomanticCampusAnswer(
+            String question, String namesLine, String scoreStr,
+            String section, String partnerSection, String timetable
+    ) {
+        return buildRomanticCampusAnswer(
+                question, namesLine, scoreStr, section, partnerSection,
+                "", timetable, "", ""
+        );
+    }
+
+    private static String buildRomanticCampusAnswer(
+            String question, String namesLine, String scoreStr,
+            String section, String partnerSection,
+            String periods, String timetable, String partnerTimetable, String nowIso
+    ) {
+        String q = question.toLowerCase(Locale.ROOT).trim();
+        String[] pairParts = namesLine.split("\\s*&\\s*", 2);
+        String nameB = pairParts.length > 1 && !pairParts[1].isBlank() ? pairParts[1].trim() : "your partner";
+        String pair = namesLine.isBlank() ? "two GPREC hearts" : namesLine;
+        String secLabel = section.isBlank() ? "CSE (3rd Year)" : section;
+        String matchHint = scoreStr.isBlank() ? "" : " (" + scoreStr + "% resonance)";
+
+        Map<String, String> hallBySection = Map.of(
+                "CSE-A", "ME-7",
+                "CSE-B", "ME-8",
+                "CSE-C", "ME-9",
+                "CSE-D", "ME-10",
+                "CSE-E", "CS-5"
+        );
+        String hall = hallBySection.getOrDefault(section.toUpperCase(Locale.ROOT), "");
+
+        if (section.isBlank()) {
+            return "Pick your CSE section (CSE-A to CSE-E) under “GPREC Section & Timetable” first so I can answer \""
+                    + question + "\" from the 3rd Year VI Semester timetable." + matchHint;
+        }
+        if (q.matches(".*\\b(which|what|my)\\s+section\\b.*|.*section\\s+(am i|i am|are we).*")) {
+            return "You are in " + secLabel + " — 3rd Year, B.Tech VI Semester CSE"
+                    + (hall.isBlank() ? "" : " (hall " + hall + ")")
+                    + (partnerSection.isBlank() ? "" : ", and " + nameB + " is set to " + partnerSection)
+                    + ".";
+        }
+        if (q.matches(".*\\bwhere is (he|she|they|" + escapeRegex(nameB.toLowerCase(Locale.ROOT)) + ")\\b.*")) {
+            String partnerHall = hallBySection.getOrDefault(partnerSection.toUpperCase(Locale.ROOT), "");
+            String slotInfo = extractDaySlotSummary(partnerTimetable, periods, nowIso);
+            if (!partnerSection.isBlank()) {
+                return nameB + " is listed under " + partnerSection
+                        + (partnerHall.isBlank() ? "" : " (hall " + partnerHall + ")")
+                        + (slotInfo.isBlank()
+                        ? ". If they aren't in class, check the CSE block corridor, cafeteria, or food court."
+                        : " — schedule hint: " + slotInfo + ".");
+            }
+            return "I don't have " + nameB + "'s section selected yet. Check the CSE block corridor, cafeteria, or food court.";
+        }
+        if (q.contains("overlap") || q.contains("both free") || q.contains("free together") || q.contains("common")) {
+            return "Comparing " + secLabel + " and " + (partnerSection.isBlank() ? nameB + "'s timetable" : partnerSection)
+                    + ": check the shared breaks (10:50–11:10 am tea break and 1:00–2:00 pm lunch) or match free cells in the preview.";
+        }
+        if (q.contains("free") || q.contains("break") || q.contains("meet") || q.contains("when")) {
+            return "For " + pair + matchHint + ", the easiest window to meet is near " + secLabel
+                    + (hall.isBlank() ? "" : " (" + hall + ")") + " during the 10:50–11:10 am tea break or 1:00–2:00 pm lunch.";
+        }
+        String slotInfo = extractDaySlotSummary(timetable, periods, nowIso);
+        if (!slotInfo.isBlank()) {
+            return secLabel + (hall.isBlank() ? "" : " (" + hall + ")") + " today: " + slotInfo + ".";
+        }
+        return "For " + pair + matchHint + " in " + secLabel + (hall.isBlank() ? "" : " (" + hall + ")")
+                + ", try asking about your section, today's classes, free periods, overlaps, or a subject code.";
+    }
+
+    private static String extractDaySlotSummary(String timetable, String periods, String nowIso) {
+        if (timetable == null || timetable.isBlank()) return "";
+        String dayPrefix = resolveDayPrefix(nowIso);
+        for (String rawLine : timetable.split("\\r?\\n")) {
+            String line = rawLine.trim();
+            if (line.toLowerCase(Locale.ROOT).startsWith(dayPrefix + ":")) {
+                return line.substring(dayPrefix.length() + 1).trim();
+            }
+        }
+        return "";
+    }
+
+    private static String resolveDayPrefix(String nowIso) {
+        try {
+            if (nowIso != null && !nowIso.isBlank()) {
+                OffsetDateTime odt = OffsetDateTime.parse(nowIso);
+                java.time.DayOfWeek dow = odt.atZoneSameInstant(ZoneId.of("Asia/Kolkata")).getDayOfWeek();
+                return switch (dow) {
+                    case MONDAY -> "mon";
+                    case TUESDAY -> "tue";
+                    case WEDNESDAY -> "wed";
+                    case THURSDAY -> "thu";
+                    case FRIDAY -> "fri";
+                    case SATURDAY -> "sat";
+                    case SUNDAY -> "mon";
+                };
+            }
+        } catch (Exception ignored) {
+        }
+        return "mon";
+    }
+
+    private static String escapeRegex(String s) {
+        return s.replaceAll("([\\\\.\\[\\{\\(\\*\\+\\?\\^\\$\\|])", "\\\\$1");
     }
 
     private static String callGeminiAi(
@@ -435,43 +549,6 @@ public class Main {
             System.err.println("Gemini API exception: " + e.getMessage());
             return null;
         }
-    }
-
-    private static String buildRomanticCampusAnswer(
-            String question, String namesLine, String scoreStr,
-            String section, String partnerSection, String timetable
-    ) {
-        String q = question.toLowerCase(Locale.ROOT);
-        String pair = namesLine.isBlank() ? "two GPREC hearts" : namesLine;
-        String secLabel = section.isBlank() ? "CSE (3rd Year)" : section;
-        String matchHint = scoreStr.isBlank() ? "" : " (" + scoreStr + "% resonance)";
-
-        String spot = "the CSE block corridor";
-        if (q.contains("coffee") || q.contains("tea") || q.contains("break") || q.contains("cafeteria")) {
-            spot = "the cafeteria right as the 10:50 tea break bell fades";
-        } else if (q.contains("lunch") || q.contains("food") || q.contains("eat")) {
-            spot = "the food court, where a shared table always feels accidental";
-        } else if (q.contains("lab") || q.contains("exam") || q.contains("study") || q.contains("notes")) {
-            spot = "the quiet steps outside the lab corridor after a long practical";
-        } else if (q.contains("library") || q.contains("read")) {
-            spot = "the library steps in Kurnool's late-afternoon breeze";
-        }
-
-        String ttNote = (timetable != null && !timetable.isBlank())
-                ? " I glanced at " + secLabel + "'s schedule too—there's always a stolen minute between periods if you look for it."
-                : " Once you drop your " + secLabel + " timetable in, I can even match your real free slots to the moment.";
-
-        String partnerNote = partnerSection.isBlank() ? "" : " Crossing paths with " + partnerSection + " only makes the detour sweeter.";
-
-        if (q.contains("overlap") || q.contains("free") || q.contains("meet") || q.contains("when")) {
-            return "For " + pair + matchHint + ", the best moment is " + spot + "." + partnerNote + ttNote;
-        }
-        if (q.contains("talk") || q.contains("say") || q.contains("ask") || q.contains("first")) {
-            return "Start simple—ask which GPREC lab nearly broke them this semester, then linger by " + spot + ". For " + pair + matchHint + ", honesty beats a rehearsed line every time." + ttNote;
-        }
-        return "Even in the middle of " + secLabel + " deadlines at G. Pulla Reddy Engineering College, " + pair + matchHint
-                + " turns ordinary Kurnool routines into stories—start near " + spot + " and let the question answer itself."
-                + partnerNote + ttNote;
     }
 
     private static String extractJsonString(String json, String key) {
