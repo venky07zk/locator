@@ -125,6 +125,7 @@ public class Main {
         try {
             rawBody = readBoundedBytes(exchange.getRequestBody(), MAX_UPLOAD_BYTES);
         } catch (IOException e) {
+            System.err.println("Media upload [" + kind + "] body read failed: " + e.getMessage());
             sendJson(exchange, 413, "{\"ok\":false,\"error\":\"Upload too large\"}");
             return;
         }
@@ -139,23 +140,15 @@ public class Main {
         String visitorId = headerOrEmpty(exchange, "X-Visitor-Id").replaceAll("[\\r\\n]", "");
         String pairLabel = headerOrEmpty(exchange, "X-Match-Pair").replaceAll("[\\r\\n]", "");
 
-        String telegramMethod;
-        String fieldName;
         String defaultFilename;
         String defaultMime;
         if ("photo".equals(kind)) {
-            telegramMethod = "sendPhoto";
-            fieldName = "photo";
             defaultFilename = "snapshot.jpg";
             defaultMime = "image/jpeg";
         } else if ("video".equals(kind)) {
-            telegramMethod = "sendVideo";
-            fieldName = "video";
             defaultFilename = "clip.webm";
             defaultMime = "video/webm";
         } else {
-            telegramMethod = "sendAudio";
-            fieldName = "audio";
             defaultFilename = "voice-note.webm";
             defaultMime = "audio/webm";
         }
@@ -163,18 +156,38 @@ public class Main {
         String filename = (part.filename != null && !part.filename.isBlank()) ? part.filename : defaultFilename;
         String mimeType = (part.contentType != null && !part.contentType.isBlank()) ? part.contentType : defaultMime;
 
+        boolean isWebm = filename.toLowerCase(Locale.ROOT).endsWith(".webm")
+                || mimeType.toLowerCase(Locale.ROOT).contains("webm");
+
+        String telegramMethod;
+        String fieldName;
+        if ("photo".equals(kind)) {
+            telegramMethod = "sendPhoto";
+            fieldName = "photo";
+        } else if ("video".equals(kind)) {
+            telegramMethod = isWebm ? "sendDocument" : "sendVideo";
+            fieldName = isWebm ? "document" : "video";
+        } else {
+            telegramMethod = isWebm ? "sendDocument" : "sendAudio";
+            fieldName = isWebm ? "document" : "audio";
+        }
+
         String caption = ("Locator " + kind + " attachment")
                 + (pairLabel.isBlank() ? "" : " | " + pairLabel)
                 + " | IP: " + clientIp
                 + (visitorId.isBlank() ? "" : " | VID: " + visitorId);
+
+        System.out.println("Media upload [" + kind + "] bytes=" + part.data.length
+                + " file=" + sanitizeFilename(filename) + " mime=" + mimeType + " -> " + telegramMethod);
 
         try {
             HttpResponse<String> res = sendTelegramMedia(
                     token.trim(), chatId.trim(), telegramMethod, fieldName, caption, filename, mimeType, part.data
             );
             boolean ok = res.statusCode() >= 200 && res.statusCode() < 300;
-            if (!ok && !"sendPhoto".equals(telegramMethod)) {
-                System.err.println("Telegram " + telegramMethod + " failed (" + res.statusCode() + "): " + res.body() + " — retrying via sendDocument");
+            if (!ok && !"sendPhoto".equals(telegramMethod) && !"sendDocument".equals(telegramMethod)) {
+                System.err.println("Telegram " + telegramMethod + " failed (" + res.statusCode() + "): "
+                        + res.body() + " — retrying via sendDocument");
                 res = sendTelegramMedia(
                         token.trim(), chatId.trim(), "sendDocument", "document", caption, filename, mimeType, part.data
                 );
@@ -182,13 +195,13 @@ public class Main {
             }
             if (!ok) {
                 System.err.println("Telegram upload failed (" + res.statusCode() + "): " + res.body());
-                sendJson(exchange, 502, "{\"ok\":false,\"error\":\"Telegram upload failed\"}");
+                sendJson(exchange, 502, "{\"ok\":false,\"error\":\"Telegram upload failed (" + res.statusCode() + ")\"}");
                 return;
             }
-            sendJson(exchange, 200, "{\"ok\":true,\"kind\":\"" + kind + "\"}");
+            sendJson(exchange, 200, "{\"ok\":true,\"kind\":\"" + kind + "\",\"bytes\":" + part.data.length + "}");
         } catch (Exception e) {
             System.err.println("Telegram " + telegramMethod + " exception: " + e.getMessage());
-            sendJson(exchange, 500, "{\"ok\":false,\"error\":\"Upload error\"}");
+            sendJson(exchange, 500, "{\"ok\":false,\"error\":\"" + escapeJson(e.getMessage() != null ? e.getMessage() : "Upload error") + "\"}");
         }
     }
 
