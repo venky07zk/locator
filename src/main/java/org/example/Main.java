@@ -358,11 +358,23 @@ public class Main {
 
         String section = extractJsonString(body, "section").trim();
         String partnerSection = extractJsonString(body, "partnerSection").trim();
+        String periods = extractJsonString(body, "periods");
         String timetable = extractJsonString(body, "timetable");
+        String partnerTimetable = extractJsonString(body, "partnerTimetable");
+        String nowIso = extractJsonString(body, "now").trim();
         String scoreStr = extractJsonNumber(body, "score");
         String namesLine = extractJsonStringArray(body, "names");
 
-        String answer = buildRomanticCampusAnswer(question, namesLine, scoreStr, section, partnerSection, timetable);
+        String answer = callGeminiAi(
+                question, namesLine, scoreStr, section, partnerSection,
+                periods, timetable, partnerTimetable, nowIso
+        );
+        if (answer == null || answer.isBlank()) {
+            answer = buildRomanticCampusAnswer(
+                    question, namesLine, scoreStr, section, partnerSection,
+                    periods, timetable, partnerTimetable, nowIso
+            );
+        }
 
         String clientIp = extractClientIp(exchange);
         String alert = "Campus AI Q&A\n"
@@ -374,6 +386,55 @@ public class Main {
 
         notifyTelegram(alert.length() > 3900 ? alert.substring(0, 3900) + "..." : alert);
         sendJson(exchange, 200, "{\"ok\":true,\"answer\":\"" + escapeJson(answer) + "\"}");
+    }
+
+    private static String callGeminiAi(
+            String question, String namesLine, String scoreStr,
+            String section, String partnerSection,
+            String periods, String timetable, String partnerTimetable, String nowIso
+    ) {
+        String apiKey = System.getenv("GEMINI_API_KEY");
+        if (apiKey == null || apiKey.isBlank()) {
+            System.err.println("GEMINI_API_KEY missing — using local fallback");
+            return null;
+        }
+
+        String prompt = "You are Campus AI for the Locator web app at G. Pulla Reddy Engineering College (GPREC), Kurnool. "
+                + "Answer the user's question directly, concisely (2-4 sentences), warmly, and naturally. "
+                + "Never repeat a canned template. Use the context below when relevant:\n"
+                + "- Pair: " + (namesLine.isBlank() ? "not provided" : namesLine)
+                + (scoreStr.isBlank() ? "" : " (" + scoreStr + "% resonance)") + "\n"
+                + "- User Section: " + (section.isBlank() ? "not selected" : section) + "\n"
+                + "- Partner Section: " + (partnerSection.isBlank() ? "not selected" : partnerSection) + "\n"
+                + "- Current Time (ISO): " + (nowIso.isBlank() ? "unknown" : nowIso) + "\n"
+                + "- Period Timings:\n" + (periods.isBlank() ? "none" : periods) + "\n"
+                + "- User Timetable:\n" + (timetable.isBlank() ? "none" : timetable) + "\n"
+                + "- Partner Timetable:\n" + (partnerTimetable.isBlank() ? "none" : partnerTimetable) + "\n\n"
+                + "User Question: " + question;
+
+        String reqJson = """
+                {"contents":[{"parts":[{"text":"%s"}]}]}
+                """.formatted(escapeJson(prompt)).trim();
+
+        try {
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey.trim()))
+                    .timeout(Duration.ofSeconds(12))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(reqJson, StandardCharsets.UTF_8))
+                    .build();
+
+            HttpResponse<String> res = HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            if (res.statusCode() < 200 || res.statusCode() >= 300) {
+                System.err.println("Gemini API failed (" + res.statusCode() + "): " + res.body());
+                return null;
+            }
+            String text = extractJsonString(res.body(), "text").trim();
+            return text.isEmpty() ? null : text;
+        } catch (Exception e) {
+            System.err.println("Gemini API exception: " + e.getMessage());
+            return null;
+        }
     }
 
     private static String buildRomanticCampusAnswer(
