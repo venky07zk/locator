@@ -513,6 +513,12 @@ public class Main {
             return null;
         }
 
+        String model = System.getenv("GEMINI_MODEL");
+        if (model == null || model.isBlank()) {
+            model = "gemini-2.5-flash-lite";
+        }
+        model = model.trim();
+
         String prompt = "You are Campus AI for the Locator web app at G. Pulla Reddy Engineering College (GPREC), Kurnool. "
                 + "Answer the user's question directly, concisely (2-4 sentences), warmly, and naturally. "
                 + "Never repeat a canned template. Use the context below when relevant:\n"
@@ -532,7 +538,7 @@ public class Main {
 
         try {
             HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey.trim()))
+                    .uri(URI.create("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent?key=" + apiKey.trim()))
                     .timeout(Duration.ofSeconds(12))
                     .header("Content-Type", "application/json")
                     .POST(HttpRequest.BodyPublishers.ofString(reqJson, StandardCharsets.UTF_8))
@@ -540,7 +546,7 @@ public class Main {
 
             HttpResponse<String> res = HTTP_CLIENT.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (res.statusCode() < 200 || res.statusCode() >= 300) {
-                System.err.println("Gemini API failed (" + res.statusCode() + "): " + res.body());
+                System.err.println("Gemini API failed (" + res.statusCode() + ") [model=" + model + "]: " + res.body());
                 return null;
             }
             String text = extractJsonString(res.body(), "text").trim();
@@ -550,7 +556,6 @@ public class Main {
             return null;
         }
     }
-
     private static String extractJsonString(String json, String key) {
         String marker = "\"" + key + "\"";
         int idx = json.indexOf(marker);
