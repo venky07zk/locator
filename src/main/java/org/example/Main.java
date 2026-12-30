@@ -513,10 +513,11 @@ public class Main {
                     .build();
             HttpResponse<String> res = HTTP_CLIENT.send(listReq, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (res.statusCode() >= 200 && res.statusCode() < 300) {
-                String body = res.body();
-                String[] parts = body.split("\"name\"\\s*:\\s*\"models/");
+                String[] parts = res.body().split("\"name\"\\s*:\\s*\"models/");
                 String firstSupported = null;
-                String preferredFlash = null;
+                String bestFlash = null;
+                int bestScore = -1;
+
                 for (int i = 1; i < parts.length; i++) {
                     String chunk = parts[i];
                     int endQuote = chunk.indexOf('"');
@@ -524,11 +525,22 @@ public class Main {
                     String modelId = chunk.substring(0, endQuote).trim();
                     if (!chunk.contains("generateContent")) continue;
                     if (firstSupported == null) firstSupported = modelId;
-                    if (modelId.contains("flash") && !modelId.contains("image") && !modelId.contains("tts")) {
-                        preferredFlash = modelId;
+
+                    String lower = modelId.toLowerCase(Locale.ROOT);
+                    if (lower.contains("image") || lower.contains("tts") || lower.contains("audio")
+                            || lower.contains("embedding") || lower.contains("veo") || lower.contains("imagen")) {
+                        continue;
+                    }
+                    int score = 0;
+                    if (lower.contains("flash")) score += 50;
+                    if (!lower.contains("preview") && !lower.contains("exp")) score += 30;
+                    if (lower.contains("latest")) score += 10;
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestFlash = modelId;
                     }
                 }
-                String chosen = preferredFlash != null ? preferredFlash : firstSupported;
+                String chosen = (bestFlash != null && bestScore >= 50) ? bestFlash : firstSupported;
                 if (chosen != null && !chosen.isBlank()) {
                     CACHED_GEMINI_MODEL = chosen;
                     System.out.println("Auto-selected Gemini model: " + chosen);
@@ -540,7 +552,6 @@ public class Main {
         }
         return "gemini-flash-latest";
     }
-
     private static String callGeminiAi(
             String question, String namesLine, String scoreStr,
             String section, String partnerSection,
